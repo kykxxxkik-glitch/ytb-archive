@@ -1475,7 +1475,23 @@ function renderAttend() {
   });
 }
 
-function generateBalancedTeams(checkedMembers, tc) {
+function buildPairCountMap(gamesList) {
+  const map = {};
+  (gamesList || []).forEach(g => {
+    (g || []).forEach(team => {
+      for (let i = 0; i < team.length; i++) {
+        for (let j = i + 1; j < team.length; j++) {
+          const a = team[i], b = team[j];
+          const k = a < b ? `${a}|${b}` : `${b}|${a}`;
+          map[k] = (map[k] || 0) + 1;
+        }
+      }
+    });
+  });
+  return map;
+}
+
+function generateBalancedTeams(checkedMembers, tc, avoidPairs = null) {
   if (checkedMembers.length === 0) return [];
   const parseYear = (y) => {
     const n = parseInt(y, 10);
@@ -1514,7 +1530,14 @@ function generateBalancedTeams(checkedMembers, tc) {
       const posCost = (teamPosCounts[i][m.posKey] || 0) * 5;
       const nextAvgYr = (teamYears[i] + m.yr) / (teams[i].length + 1);
       const yrCost = Math.abs(nextAvgYr - targetAvgYr) * 1.8;
-      const cost = lenCost + seniorCost + scoreCost + posCost + yrCost + Math.random() * 0.5;
+      let pairCost = 0;
+      if (avoidPairs) {
+        for (const tid of teams[i]) {
+          const k = m.id < tid ? `${m.id}|${tid}` : `${tid}|${m.id}`;
+          pairCost += (avoidPairs[k] || 0) * 9;
+        }
+      }
+      const cost = lenCost + seniorCost + scoreCost + posCost + yrCost + pairCost + Math.random() * 0.5;
       if (cost < bestCost) { bestCost = cost; bestIdx = i; }
     }
     teams[bestIdx].push(m.id);
@@ -1526,6 +1549,19 @@ function generateBalancedTeams(checkedMembers, tc) {
   return teams;
 }
 
+function generateTwoTeamGames(checkedMembers, existingGames = null, onlyIdx = null) {
+  const games = existingGames && existingGames.length === 3
+    ? existingGames.map(g => g.map(t => [...t]))
+    : [null, null, null];
+  const indices = onlyIdx !== null ? [onlyIdx] : [0, 1, 2];
+  for (const idx of indices) {
+    const others = games.filter((_, i) => i !== idx && games[i]);
+    const avoid = buildPairCountMap(others);
+    games[idx] = generateBalancedTeams(checkedMembers, 2, avoid);
+  }
+  return games;
+}
+
 function renderTeams() {
   const all = getAllMembers();
   const byId = Object.fromEntries(all.map(m => [m.id, m]));
@@ -1534,98 +1570,145 @@ function renderTeams() {
   const saved = loadTeamsResult();
   const tc = teamCountMode || (saved && saved.tc) || getRecommendedTeamCount(n);
 
+  const btnGen = document.getElementById("btnGenerate");
+  if (btnGen) btnGen.textContent = tc === 2 ? "⚡ 1·2·3게임 한번에 짜기" : "⚡ 밸런스 팀 자동 편성";
+
   const container = document.getElementById("teamsContainer");
   container.className = "teams-grid cols-" + tc;
   container.innerHTML = "";
 
-  let teams = null;
-  if (saved && Array.isArray(saved.teams) && saved.teams.length === tc) {
-    teams = saved.teams.map(arr => arr.filter(id => byId[id] && byId[id].att));
-    const inTeams = new Set(teams.flat());
-    const missing = checked.filter(m => !inTeams.has(m.id));
-    if (missing.length > 0 && inTeams.size > 0) {
+  const syncTeamSet = (rawTeams) => {
+    const t = rawTeams.map(arr => arr.map(x => typeof x === "string" ? x : x.id).filter(id => byId[id] && byId[id].att));
+    const inT = new Set(t.flat());
+    const missing = checked.filter(m => !inT.has(m.id));
+    if (missing.length > 0 && inT.size > 0) {
       missing.forEach(m => {
         let minIdx = 0;
-        for (let i = 1; i < tc; i++) if (teams[i].length < teams[minIdx].length) minIdx = i;
-        teams[minIdx].push(m.id);
+        for (let i = 1; i < tc; i++) if (t[i].length < t[minIdx].length) minIdx = i;
+        t[minIdx].push(m.id);
       });
     }
-    if (teams.flat().length === 0 && n > 0) teams = null;
+    return t.flat().length > 0 ? t : null;
+  };
+
+  let teams = null;
+  let games = null;
+  if (saved && Array.isArray(saved.teams) && saved.teams.length === tc) {
+    teams = syncTeamSet(saved.teams);
+    if (tc === 2 && Array.isArray(saved.games) && saved.games.length === 3) {
+      const syncedGames = saved.games.map(g => syncTeamSet(g));
+      if (syncedGames.every(Boolean)) games = syncedGames;
+    }
   }
 
-  if (!teams && n > 0) {
+  if (tc === 2 && !games && n > 0) {
+    games = generateTwoTeamGames(checked);
+    teams = games[0];
+    saveTeamsResult({ tc: 2, teams, games, updatedAt: new Date().toISOString() });
+  } else if (!teams && n > 0) {
     teams = generateBalancedTeams(checked, tc);
     saveTeamsResult({ tc, teams, updatedAt: new Date().toISOString() });
   }
 
-  if (!teams || n === 0) {
+  if ((!teams && !games) || n === 0) {
     container.innerHTML = `<div class="rule-banner" style="grid-column:1/-1;justify-content:center;color:var(--text-muted);">출석 체크 탭에서 참석자를 먼저 골라 주세요!</div>`;
     return;
   }
 
   const POS_ORDER = { PG: 0, SG: 1, SF: 2, PF: 3, C: 4 };
-  teams.forEach((ids, tIdx) => {
-    const meta = TEAM_META[tIdx] || TEAM_META[0];
-    const members = ids.map(x => typeof x === "string" ? byId[x] : (x && x.id ? byId[x.id] || x : null)).filter(Boolean);
-    members.sort((a, b) => (POS_ORDER[a.pos] ?? 9) - (POS_ORDER[b.pos] ?? 9) || (TIER_SCORE[b.tier] || 2) - (TIER_SCORE[a.tier] || 2) || a.name.localeCompare(b.name, "ko"));
-    const totalScore = members.reduce((acc, m) => acc + (TIER_SCORE[m.tier] || 2), 0);
-    const avgScore = members.length ? (totalScore / members.length).toFixed(1) : "0.0";
 
-    const card = document.createElement("div");
-    card.className = "team-card " + meta.cls;
+  const renderTeamCards = (teamList, gameIdx = null) => {
+    teamList.forEach((ids, tIdx) => {
+      const meta = TEAM_META[tIdx] || TEAM_META[0];
+      const members = ids.map(x => typeof x === "string" ? byId[x] : (x && x.id ? byId[x.id] || x : null)).filter(Boolean);
+      members.sort((a, b) => (POS_ORDER[a.pos] ?? 9) - (POS_ORDER[b.pos] ?? 9) || (TIER_SCORE[b.tier] || 2) - (TIER_SCORE[a.tier] || 2) || a.name.localeCompare(b.name, "ko"));
+      const totalScore = members.reduce((acc, m) => acc + (TIER_SCORE[m.tier] || 2), 0);
+      const avgScore = members.length ? (totalScore / members.length).toFixed(1) : "0.0";
 
-    const head = document.createElement("div");
-    head.className = "team-head";
-    head.innerHTML = `
-      <div class="team-title">${meta.dot} ${meta.name} (${members.length}명)</div>
-      <div class="team-stats">총점 ${totalScore} · 평균 ${avgScore}</div>
-    `;
-    head.addEventListener("click", () => {
-      if (swapPick && swapPick.teamIdx !== tIdx) {
-        teams[swapPick.teamIdx] = teams[swapPick.teamIdx].filter(id => id !== swapPick.memberId);
-        teams[tIdx].push(swapPick.memberId);
-        swapPick = null;
-        saveTeamsResult({ tc, teams, updatedAt: new Date().toISOString() });
-        renderTeams();
-      }
-    });
-    card.appendChild(head);
+      const card = document.createElement("div");
+      card.className = "team-card " + meta.cls;
 
-    const list = document.createElement("div");
-    list.className = "team-list";
-    members.forEach(m => {
-      const row = document.createElement("div");
-      const isSelected = swapPick && swapPick.memberId === m.id;
-      row.className = "t-row" + (isSelected ? " swap-selected" : "");
-      row.innerHTML = `
-        <div class="t-row-left">
-          <span class="t-row-name">${m.name}${SENIOR_BONUS.has(m.name) ? " ♡" : ""}</span>
-          ${m.year ? `<span style="font-size:11px;opacity:0.7;">${m.year}</span>` : ""}
-        </div>
-        <div class="t-row-right">
-          <span>${m.pos || "-"}</span>
-          <span>·</span>
-          <span>${m.tier || "B"}</span>
-        </div>
+      const head = document.createElement("div");
+      head.className = "team-head";
+      head.innerHTML = `
+        <div class="team-title">${meta.dot} ${meta.name} (${members.length}명)</div>
+        <div class="team-stats">총점 ${totalScore} · 평균 ${avgScore}</div>
       `;
-      row.addEventListener("click", (e) => {
-        e.stopPropagation();
-        if (!swapPick) { swapPick = { teamIdx: tIdx, memberId: m.id }; renderTeams(); return; }
-        if (swapPick.memberId === m.id) { swapPick = null; renderTeams(); return; }
-        const aTeam = teams[swapPick.teamIdx];
-        const bTeam = teams[tIdx];
-        const aIdx = aTeam.indexOf(swapPick.memberId);
-        const bIdx = bTeam.indexOf(m.id);
-        if (aIdx >= 0 && bIdx >= 0) { aTeam[aIdx] = m.id; bTeam[bIdx] = swapPick.memberId; }
-        swapPick = null;
-        saveTeamsResult({ tc, teams, updatedAt: new Date().toISOString() });
-        renderTeams();
+      head.addEventListener("click", () => {
+        if (swapPick && swapPick.gameIdx === gameIdx && swapPick.teamIdx !== tIdx) {
+          teamList[swapPick.teamIdx] = teamList[swapPick.teamIdx].filter(id => id !== swapPick.memberId);
+          teamList[tIdx].push(swapPick.memberId);
+          swapPick = null;
+          if (tc === 2 && games) saveTeamsResult({ tc: 2, teams: games[0], games, updatedAt: new Date().toISOString() });
+          else saveTeamsResult({ tc, teams: teamList, updatedAt: new Date().toISOString() });
+          renderTeams();
+        }
       });
-      list.appendChild(row);
+      card.appendChild(head);
+
+      const list = document.createElement("div");
+      list.className = "team-list";
+      members.forEach(m => {
+        const row = document.createElement("div");
+        const isSelected = swapPick && swapPick.gameIdx === gameIdx && swapPick.memberId === m.id;
+        row.className = "t-row" + (isSelected ? " swap-selected" : "");
+        row.innerHTML = `
+          <div class="t-row-left">
+            <span class="t-row-name">${m.name}${SENIOR_BONUS.has(m.name) ? " ♡" : ""}</span>
+            ${m.year ? `<span style="font-size:11px;opacity:0.7;">${m.year}</span>` : ""}
+          </div>
+          <div class="t-row-right">
+            <span>${m.pos || "-"}</span>
+            <span>·</span>
+            <span>${m.tier || "B"}</span>
+          </div>
+        `;
+        row.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (!swapPick || swapPick.gameIdx !== gameIdx) {
+            swapPick = { gameIdx, teamIdx: tIdx, memberId: m.id };
+            renderTeams();
+            return;
+          }
+          if (swapPick.memberId === m.id) { swapPick = null; renderTeams(); return; }
+          const aTeam = teamList[swapPick.teamIdx];
+          const bTeam = teamList[tIdx];
+          const aIdx = aTeam.indexOf(swapPick.memberId);
+          const bIdx = bTeam.indexOf(m.id);
+          if (aIdx >= 0 && bIdx >= 0) { aTeam[aIdx] = m.id; bTeam[bIdx] = swapPick.memberId; }
+          swapPick = null;
+          if (tc === 2 && games) saveTeamsResult({ tc: 2, teams: games[0], games, updatedAt: new Date().toISOString() });
+          else saveTeamsResult({ tc, teams: teamList, updatedAt: new Date().toISOString() });
+          renderTeams();
+        });
+        list.appendChild(row);
+      });
+      card.appendChild(list);
+      container.appendChild(card);
     });
-    card.appendChild(list);
-    container.appendChild(card);
-  });
+  };
+
+  if (tc === 2 && games) {
+    games.forEach((gTeams, gIdx) => {
+      const hdr = document.createElement("div");
+      hdr.style.cssText = "grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:" + (gIdx === 0 ? "2px" : "14px") + ";padding:6px 10px;background:var(--surface);border:1px solid var(--border);border-radius:10px;";
+      hdr.innerHTML = `
+        <span style="font-weight:800;font-size:14px;">🏀 Game ${gIdx + 1}</span>
+        <button class="btn btn-sm" style="padding:5px 10px;font-size:12px;">🎲 Game ${gIdx + 1} 따로 짜기</button>
+      `;
+      hdr.querySelector("button").addEventListener("click", () => {
+        if (!isAdmin()) { showToast("운영진만 편성할 수 있어요"); return; }
+        const nextGames = generateTwoTeamGames(checked, games, gIdx);
+        saveTeamsResult({ tc: 2, teams: nextGames[0], games: nextGames, updatedAt: new Date().toISOString() });
+        swapPick = null; renderAll();
+        showToast(`Game ${gIdx + 1} 팀 새로 편성했어요!`);
+      });
+      container.appendChild(hdr);
+      renderTeamCards(gTeams, gIdx);
+    });
+  } else {
+    renderTeamCards(teams, null);
+  }
 }
 
 /* ===== RECORD TAB LOGIC ===== */
@@ -2637,8 +2720,13 @@ document.querySelectorAll("#teamCountToggle .tc-btn").forEach(b => {
   b.addEventListener("click", () => {
     teamCountMode = Number(b.dataset.tc);
     const checked = getAllMembers().filter(m => m.att);
-    const teams = generateBalancedTeams(checked, teamCountMode);
-    saveTeamsResult({ tc: teamCountMode, teams, updatedAt: new Date().toISOString() });
+    if (teamCountMode === 2) {
+      const games = generateTwoTeamGames(checked);
+      saveTeamsResult({ tc: 2, teams: games[0], games, updatedAt: new Date().toISOString() });
+    } else {
+      const teams = generateBalancedTeams(checked, teamCountMode);
+      saveTeamsResult({ tc: teamCountMode, teams, updatedAt: new Date().toISOString() });
+    }
     swapPick = null; renderAll();
   });
 });
@@ -2647,9 +2735,15 @@ document.getElementById("btnGenerate").addEventListener("click", () => {
   const checked = getAllMembers().filter(m => m.att);
   if (checked.length === 0) { showToast("먼저 출석자를 선택해 주세요"); return; }
   const tc = teamCountMode || getRecommendedTeamCount(checked.length);
-  const teams = generateBalancedTeams(checked, tc);
-  saveTeamsResult({ tc, teams, updatedAt: new Date().toISOString() });
-  swapPick = null; renderAll(); showToast("밸런스 팀 편성 완료!");
+  if (tc === 2) {
+    const games = generateTwoTeamGames(checked);
+    saveTeamsResult({ tc: 2, teams: games[0], games, updatedAt: new Date().toISOString() });
+    swapPick = null; renderAll(); showToast("1·2·3게임 팀 편성 완료!");
+  } else {
+    const teams = generateBalancedTeams(checked, tc);
+    saveTeamsResult({ tc, teams, updatedAt: new Date().toISOString() });
+    swapPick = null; renderAll(); showToast("밸런스 팀 편성 완료!");
+  }
 });
 
 document.getElementById("btnCopyKakao").addEventListener("click", () => {
@@ -2658,11 +2752,22 @@ document.getElementById("btnCopyKakao").addEventListener("click", () => {
   const byId = Object.fromEntries(getAllMembers().map(m => [m.id, m]));
   const total = saved.teams.flat().length;
   const lines = [`🏀 토농 팀 편성 (총 ${total}명)`];
-  saved.teams.forEach((ids, idx) => {
-    const meta = TEAM_META[idx] || TEAM_META[0];
-    const names = ids.map(id => byId[id] ? byId[id].name : id).join(", ");
-    lines.push(`${meta.dot} ${meta.name}(${ids.length}): ${names}`);
-  });
+  if (saved.tc === 2 && Array.isArray(saved.games) && saved.games.length === 3) {
+    saved.games.forEach((gTeams, gIdx) => {
+      lines.push(`\n[Game ${gIdx + 1}]`);
+      gTeams.forEach((ids, idx) => {
+        const meta = TEAM_META[idx] || TEAM_META[0];
+        const names = ids.map(id => byId[id] ? byId[id].name : id).join(", ");
+        lines.push(`${meta.dot} ${meta.name}(${ids.length}): ${names}`);
+      });
+    });
+  } else {
+    saved.teams.forEach((ids, idx) => {
+      const meta = TEAM_META[idx] || TEAM_META[0];
+      const names = ids.map(id => byId[id] ? byId[id].name : id).join(", ");
+      lines.push(`${meta.dot} ${meta.name}(${ids.length}): ${names}`);
+    });
+  }
   const box = document.getElementById("kakaoBox");
   document.getElementById("kakaoPreview").textContent = lines.join("\n");
   box.style.display = box.style.display === "none" ? "block" : "none";
