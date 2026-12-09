@@ -1,0 +1,72 @@
+const webpush = require('web-push');
+
+const SB_URL = 'https://brrxpeonsybhsygrvgnj.supabase.co';
+const SB_KEY = 'sb_publishable_4x0FdWuvX3d0S4s2IqzblA_vDYZIH5l';
+
+module.exports = async function handler(req, res) {
+  if (req.method !== 'POST') {
+    res.status(405).json({ ok: false, error: 'Method not allowed' });
+    return;
+  }
+
+  const pubKey = process.env.VAPID_PUBLIC_KEY;
+  const privKey = process.env.VAPID_PRIVATE_KEY;
+  const sec = process.env.PUSH_API_SECRET || 'ytb-push-sec-20261210';
+  if (!pubKey || !privKey) {
+    res.status(500).json({ ok: false, error: 'VAPID keys not configured' });
+    return;
+  }
+
+  webpush.setVapidDetails('mailto:kykxxxkik@gmail.com', pubKey, privKey);
+
+  const { actorName, targetName, date, action } = req.body || {};
+  let title = 'YTB 🏀 출석 알림';
+  let body = `${date || ''} 출석 현황이 변경됐어요.`;
+  if (action === 'attend') {
+    body = `${targetName || actorName || '회원'}님이 ${date} 참석으로 체크했어요.`;
+  } else if (action === 'cancel') {
+    body = `${targetName || actorName || '회원'}님이 ${date} 참석을 취소(불참)했어요.`;
+  } else if (action === 'reset') {
+    body = `${actorName || '운영진'}님이 ${date} 출석·기록을 초기화했어요.`;
+  } else if (action === 'guest_add') {
+    body = `${actorName || '운영진'}님이 ${date} 게스트(${targetName})를 추가했어요.`;
+  }
+
+  try {
+    const rpcRes = await fetch(`${SB_URL}/rest/v1/rpc/ytb_get_admin_push_subs`, {
+      method: 'POST',
+      headers: {
+        apikey: SB_KEY,
+        Authorization: `Bearer ${SB_KEY}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ p_secret: sec })
+    });
+    const rpcJson = await rpcRes.json();
+    const subs = (rpcJson && rpcJson.subs) || [];
+
+    const payload = JSON.stringify({ title, body, url: 'https://ytb-archive.vercel.app/' });
+    let sent = 0;
+    await Promise.all(subs.map(async s => {
+      try {
+        await webpush.sendNotification({
+          endpoint: s.endpoint,
+          keys: { p256dh: s.p256dh, auth: s.auth }
+        }, payload);
+        sent++;
+      } catch (err) {
+        if (err && (err.statusCode === 404 || err.statusCode === 410)) {
+          await fetch(`${SB_URL}/rest/v1/rpc/ytb_prune_push_sub`, {
+            method: 'POST',
+            headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ p_secret: sec, p_endpoint: s.endpoint })
+          }).catch(() => {});
+        }
+      }
+    }));
+
+    res.status(200).json({ ok: true, sent, total: subs.length });
+  } catch (e) {
+    res.status(500).json({ ok: false, error: e.message });
+  }
+};

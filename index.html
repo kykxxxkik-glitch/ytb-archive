@@ -816,6 +816,7 @@
         <button class="btn btn-primary" id="btnGoTeams">팀 짜기 →</button>
         <button class="btn btn-ghost-danger" id="btnAskReset">출석·기록 전체 초기화</button>
         <button class="btn" id="btnRestoreFull" style="padding:8px 11px;" disabled>↩️ 복원</button>
+        <button class="btn" id="btnAdminPush" style="padding:8px 11px;">🔔 운영진 알림</button>
       </div>
 
       <div class="inline-confirm" id="confirmResetBar">
@@ -1284,6 +1285,13 @@ function writeMemberState(id, patch, base) {
     else set.delete(id);
     rec.attIds = Array.from(set);
     saveRecord(currentRecDate, rec);
+    const targetM = DB_CACHE.members.find(x => x.id === id);
+    notifyAdminsAttendance({
+      actorName: currentUser ? currentUser.name : "운영진",
+      targetName: targetM ? targetM.name : id,
+      date: currentRecDate,
+      action: patch.att ? "attend" : "cancel"
+    });
   }
   const memberPatch = { ...patch };
   delete memberPatch.att;
@@ -2759,6 +2767,12 @@ document.getElementById("btnDoReset").addEventListener("click", () => {
   delete DB_CACHE.records[currentRecDate];
   sbRpc("ytb_admin_delete_record", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_date: currentRecDate });
   delete DB_CACHE.state.teams_result;
+  notifyAdminsAttendance({
+    actorName: currentUser ? currentUser.name : "운영진",
+    targetName: "",
+    date: currentRecDate,
+    action: "reset"
+  });
   document.getElementById("confirmResetBar").classList.remove("open");
   teamCountMode = null; swapPick = null; renderAll();
   showToast(`${currentRecDate} 출석·기록 전체 초기화됨`);
@@ -3262,7 +3276,7 @@ function applyRoleUI() {
 
   // Hide/show admin-only controls
   const adminSelectors = [
-    "#btnAskReset", "#btnRestoreFull", "#btnSaveTodayAttend", ".guest-box",
+    "#btnAskReset", "#btnRestoreFull", "#btnAdminPush", "#btnSaveTodayAttend", ".guest-box",
     "#btnGenerate", "#teamCountToggle", "#swapHint",
     "#btnSaveRecord", "#btnAskResetRec", "#btnRestoreRec", "#btnToggleLockRec", "#roundToggle",
     '[data-tab="members"]'
@@ -3316,6 +3330,12 @@ document.getElementById("btnToggleMyAtt").addEventListener("click", async () => 
     const rec = getRecord(currentRecDate);
     rec.attIds = res.attIds || [];
     DB_CACHE.records[currentRecDate] = rec;
+    notifyAdminsAttendance({
+      actorName: me.name,
+      targetName: me.name,
+      date: currentRecDate,
+      action: nextAtt ? "attend" : "cancel"
+    });
     renderAll();
     showToast(nextAtt ? `${currentRecDate} 출석 체크 완료!` : `${currentRecDate} 불참으로 변경됐어요`);
   } else {
@@ -3431,6 +3451,77 @@ document.getElementById("btnSavePin").addEventListener("click", async () => {
   localStorage.setItem("ytb_session", JSON.stringify({ id: currentUser.id, pin: newPin }));
   document.getElementById("pinModal").classList.remove("open");
   showToast("PIN 번호가 변경됐어요");
+});
+
+const VAPID_PUB = "BLsGPDBlnQFue59P8MvzlwK50FlEeAjf_yiK5V0UugBXClQEwdXpK683QnxFLxUuSBJMl5oziyx1d5VqSiQhToQ";
+function urlBase64ToUint8Array(base64String) {
+  const padding = "=".repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const rawData = atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+  return outputArray;
+}
+function notifyAdminsAttendance(payload) {
+  fetch("/api/notify-admins", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload || {})
+  }).catch(() => {});
+}
+document.getElementById("btnCopyAttendKakao").addEventListener("click", () => {
+  const members = getAllMembers();
+  const active = members.filter(m => m.memberGroup === "active");
+  const attList = members.filter(m => m.att).sort((a, b) => a.name.localeCompare(b.name, "ko"));
+  const absList = active.filter(m => !m.att).sort((a, b) => a.name.localeCompare(b.name, "ko"));
+  const dt = new Date(currentRecDate + "T00:00:00+09:00");
+  const wdays = ["일", "월", "화", "수", "목", "금", "토"];
+  const mNum = dt.getMonth() + 1;
+  const dNum = dt.getDate();
+  const wLbl = wdays[dt.getDay()];
+  const dl = getVoteDeadlineForDate(currentRecDate);
+  const attNames = attList.length ? attList.map(m => m.name).join(", ") : "없음";
+  const absNames = absList.length ? absList.map(m => m.name).join(", ") : "없음";
+  const txt = `[${mNum}/${dNum}(${wLbl}) 토농 출석 현황]\n\n✅ 참석 (${attList.length}명)\n${attNames}\n\n⬜ 미체크·불참 (${absList.length}명)\n${absNames}\n\n👉 출석 체크하기 (${dl.dlDayLabel}요일 정오 마감)\nhttps://ytb-archive.vercel.app/`;
+  copyText(txt, "카톡용 출석 현황이 복사됐어요!");
+});
+document.getElementById("btnAdminPush").addEventListener("click", async () => {
+  if (!isAdmin()) { showToast("운영진만 구독할 수 있어요"); return; }
+  if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+    showToast("이 브라우저에서는 웹 푸시 알림이 지원되지 않아요 (Chrome/홈 화면 추가 앱 권장)");
+    return;
+  }
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") {
+      showToast("알림 권한이 허용되지 않았어요");
+      return;
+    }
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUB)
+      });
+    }
+    const json = sub.toJSON();
+    const res = await sbRpc("ytb_save_push_sub", {
+      p_member_id: currentUser.id,
+      p_pin: currentUser.pin,
+      p_endpoint: json.endpoint,
+      p_p256dh: (json.keys && json.keys.p256dh) || "",
+      p_auth: (json.keys && json.keys.auth) || ""
+    });
+    if (res && res.ok) {
+      document.getElementById("btnAdminPush").textContent = "🔔 알림 켜짐";
+      showToast("운영진 실시간 출석 알림이 켜졌어요!");
+    } else {
+      showToast((res && res.error) || "알림 구독 저장 실패");
+    }
+  } catch (e) {
+    showToast("알림 설정 실패: " + e.message);
+  }
 });
 
 (async function initApp() {
