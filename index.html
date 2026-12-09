@@ -814,6 +814,7 @@
         <input type="search" id="searchAttend" class="search-input" placeholder="이름 또는 생년 검색 (예: 인환, 94)">
         <button class="btn btn-primary" id="btnGoTeams">팀 짜기 →</button>
         <button class="btn btn-ghost-danger" id="btnAskReset">출석·기록 전체 초기화</button>
+        <button class="btn" id="btnRestoreFull" style="padding:8px 11px;" disabled>↩️ 복원</button>
       </div>
 
       <div class="inline-confirm" id="confirmResetBar">
@@ -922,6 +923,7 @@
             <button class="btn btn-sm" id="btnToggleLockRec">🔒 확정(잠금)</button>
             <button class="btn btn-primary btn-sm" id="btnSaveRecord">저장</button>
             <button class="btn btn-ghost-danger btn-sm" id="btnAskResetRec">기록 초기화</button>
+            <button class="btn btn-sm" id="btnRestoreRec" disabled>↩️ 복원</button>
           </div>
         </div>
         <div class="inline-confirm" id="confirmResetRecBar" style="margin-bottom:8px;">
@@ -1017,6 +1019,7 @@
         <span style="font-size:12px;font-weight:700;color:var(--text-muted);flex-shrink:0;">일자별 조회</span>
         <select id="leaderDateSelect" class="select-sm" style="flex:1;"></select>
         <button class="btn btn-sm btn-danger" id="btnResetLeaderDate" style="display:none;flex-shrink:0;">초기화</button>
+        <button class="btn btn-sm" id="btnRestoreLeaderDate" style="display:none;flex-shrink:0;" disabled>↩️ 복원</button>
       </div>
 
       <div id="subStatsPane">
@@ -2433,8 +2436,14 @@ function renderLeaders() {
       allDates.map(d => `<option value="${d}" ${leaderDateFilter === d ? "selected" : ""}>${d} 일자 기록</option>`).join("");
   }
   if (resetLeaderBtn) {
-    resetLeaderBtn.style.display = leaderDateFilter !== "all" ? "inline-flex" : "none";
+    resetLeaderBtn.style.display = isAdmin() && leaderDateFilter !== "all" ? "inline-flex" : "none";
   }
+  const restoreLeaderBtn = document.getElementById("btnRestoreLeaderDate");
+  if (restoreLeaderBtn) {
+    const hasL = !!loadResetBackup("leader");
+    restoreLeaderBtn.style.display = isAdmin() && (leaderDateFilter !== "all" || hasL) ? "inline-flex" : "none";
+  }
+  updateRestoreButtons();
 
   const dates = leaderDateFilter !== "all" ? [leaderDateFilter] : filterDatesByPeriod(allDates, leaderPeriod);
   const all = getAllMembers();
@@ -2660,11 +2669,25 @@ document.getElementById("btnResetLeaderDate").addEventListener("click", (e) => {
   btn.textContent = "초기화";
   const target = leaderDateFilter;
   if (!isAdmin()) { showToast("운영진만 삭제할 수 있어요"); return; }
+  saveResetBackup("leader", {
+    date: target,
+    record: DB_CACHE.records[target] ? JSON.parse(JSON.stringify(DB_CACHE.records[target])) : null
+  });
   delete DB_CACHE.records[target];
   sbRpc("ytb_admin_delete_record", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_date: target });
   leaderDateFilter = "all";
   renderAll();
   showToast(`${target} 기록 초기화됨`);
+});
+document.getElementById("btnRestoreLeaderDate").addEventListener("click", () => {
+  if (!isAdmin()) return;
+  const bk = loadResetBackup("leader");
+  if (!bk || !bk.record) { showToast("복원할 직전 데이터가 없어요"); return; }
+  DB_CACHE.records[bk.date] = bk.record;
+  saveRecord(bk.date, bk.record);
+  leaderDateFilter = bk.date;
+  renderAll();
+  showToast(`${bk.date} 기록이 복원됐어요!`);
 });
 document.getElementById("btnAddNewMember").addEventListener("click", () => {
   const name = document.getElementById("newMemName").value.trim();
@@ -2711,16 +2734,67 @@ document.querySelectorAll("#ageFilters .filter-chip").forEach(c => {
   });
 });
 
+function saveResetBackup(slot, payload) {
+  try { localStorage.setItem("ytb_reset_bk_" + slot, JSON.stringify(payload)); } catch (_) {}
+  updateRestoreButtons();
+}
+function loadResetBackup(slot) {
+  try {
+    const raw = localStorage.getItem("ytb_reset_bk_" + slot);
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) { return null; }
+}
+function updateRestoreButtons() {
+  const bFull = document.getElementById("btnRestoreFull");
+  const bRec = document.getElementById("btnRestoreRec");
+  const bLead = document.getElementById("btnRestoreLeaderDate");
+  if (bFull) {
+    const bk = loadResetBackup("full");
+    bFull.disabled = !bk;
+    bFull.title = bk ? `${bk.date} 초기화 직전 데이터로 복원` : "복원할 직전 데이터 없음";
+  }
+  if (bRec) {
+    const bk = loadResetBackup("rec");
+    bRec.disabled = !bk;
+    bRec.title = bk ? `${bk.date} 기록 초기화 직전으로 복원` : "복원할 직전 데이터 없음";
+  }
+  if (bLead) {
+    const bk = loadResetBackup("leader");
+    bLead.disabled = !bk;
+    bLead.title = bk ? `${bk.date} 일자 기록 복원` : "복원할 직전 데이터 없음";
+  }
+}
+
 document.getElementById("btnAskReset").addEventListener("click", () => { document.getElementById("confirmResetBar").classList.add("open"); });
 document.getElementById("btnCancelReset").addEventListener("click", () => { document.getElementById("confirmResetBar").classList.remove("open"); });
 document.getElementById("btnDoReset").addEventListener("click", () => {
   if (!isAdmin()) return;
+  saveResetBackup("full", {
+    date: currentRecDate,
+    record: DB_CACHE.records[currentRecDate] ? JSON.parse(JSON.stringify(DB_CACHE.records[currentRecDate])) : null,
+    teamsResult: DB_CACHE.state.teams_result ? JSON.parse(JSON.stringify(DB_CACHE.state.teams_result)) : null
+  });
   delete DB_CACHE.records[currentRecDate];
   sbRpc("ytb_admin_delete_record", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_date: currentRecDate });
   delete DB_CACHE.state.teams_result;
   document.getElementById("confirmResetBar").classList.remove("open");
   teamCountMode = null; swapPick = null; renderAll();
   showToast(`${currentRecDate} 출석·기록 전체 초기화됨`);
+});
+document.getElementById("btnRestoreFull").addEventListener("click", () => {
+  if (!isAdmin()) return;
+  const bk = loadResetBackup("full");
+  if (!bk) { showToast("복원할 직전 데이터가 없어요"); return; }
+  currentRecDate = bk.date;
+  if (bk.record) {
+    DB_CACHE.records[bk.date] = bk.record;
+    saveRecord(bk.date, bk.record);
+  }
+  if (bk.teamsResult) {
+    saveTeamsResult(bk.teamsResult);
+  }
+  renderAll();
+  showToast(`${bk.date} 초기화 직전 데이터로 복원됐어요!`);
 });
 
 document.getElementById("btnAddGuest").addEventListener("click", () => {
@@ -2866,6 +2940,10 @@ document.getElementById("btnCancelResetRec").addEventListener("click", () => {
 document.getElementById("btnDoResetRec").addEventListener("click", () => {
   if (!isAdmin()) { showToast("운영진만 초기화할 수 있어요"); return; }
   const rec = getRecord(currentRecDate);
+  saveResetBackup("rec", {
+    date: currentRecDate,
+    record: JSON.parse(JSON.stringify(rec))
+  });
   rec.matches = {};
   rec.finals = { sf: ["", ""], f: ["", ""] };
   rec.stats = {};
@@ -2876,6 +2954,16 @@ document.getElementById("btnDoResetRec").addEventListener("click", () => {
   document.getElementById("recSummaryPre").textContent = "위 경기 점수와 선수 기록을 입력한 뒤 '텍스트 기사' 또는 '1시트 이미지 발행'을 눌러주세요.";
   renderAll();
   showToast(`${currentRecDate} 경기 점수·개인 기록만 초기화됨 (출석 유지)`);
+});
+document.getElementById("btnRestoreRec").addEventListener("click", () => {
+  if (!isAdmin()) return;
+  const bk = loadResetBackup("rec");
+  if (!bk || !bk.record) { showToast("복원할 직전 데이터가 없어요"); return; }
+  currentRecDate = bk.date;
+  DB_CACHE.records[bk.date] = bk.record;
+  saveRecord(bk.date, bk.record);
+  renderAll();
+  showToast(`${bk.date} 경기 기록이 복원됐어요!`);
 });
 document.querySelectorAll("#roundToggle .tc-btn").forEach(b => {
   b.addEventListener("click", () => {
@@ -3175,10 +3263,10 @@ function applyRoleUI() {
 
   // Hide/show admin-only controls
   const adminSelectors = [
-    "#btnAskReset", "#btnSaveTodayAttend", ".guest-box",
+    "#btnAskReset", "#btnRestoreFull", "#btnSaveTodayAttend", ".guest-box",
     "#btnGenerate", "#teamCountToggle", "#swapHint",
-    "#btnSaveRecord", "#btnAskResetRec", "#btnToggleLockRec", "#roundToggle",
-    "#btnResetLeaderDate", '[data-tab="members"]'
+    "#btnSaveRecord", "#btnAskResetRec", "#btnRestoreRec", "#btnToggleLockRec", "#roundToggle",
+    "#btnResetLeaderDate", "#btnRestoreLeaderDate", '[data-tab="members"]'
   ];
   adminSelectors.forEach(sel => {
     document.querySelectorAll(sel).forEach(el => {
