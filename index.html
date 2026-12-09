@@ -590,10 +590,122 @@
     padding: 10px 12px;
   }
   details.past-details summary { font-weight: 700; font-size: 13.5px; cursor: pointer; color: var(--text-muted); }
+
+  /* Login & Auth UI */
+  #loginOverlay {
+    position: fixed; inset: 0; z-index: 9999;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .login-card {
+    width: 100%; max-width: 380px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 18px; padding: 24px 20px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+  }
+  .login-logo {
+    font-family: 'Do Hyeon', 'Pretendard', sans-serif;
+    font-size: 26px; color: var(--court); margin: 0 0 4px;
+  }
+  @media (prefers-color-scheme: dark) {
+    .login-logo { color: #ff8a50; }
+  }
+  .login-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
+  .login-field { margin-bottom: 12px; }
+  .login-field label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 5px; color: var(--text-muted); }
+  .login-input, .login-select {
+    width: 100%; padding: 11px 12px; font-size: 15px;
+    background: var(--surface-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px;
+    font-family: inherit;
+  }
+  .login-err { color: var(--danger); font-size: 12.5px; font-weight: 600; margin: 8px 0; min-height: 18px; }
+  .user-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap;
+    margin-top: 10px; padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,0.16);
+    position: relative; z-index: 1; font-size: 12px;
+  }
+  .user-pill { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .role-badge {
+    display: inline-block; padding: 2px 7px; border-radius: 999px;
+    font-size: 11px; font-weight: 700;
+  }
+  .role-admin { background: #f59e0b; color: #1c1917; }
+  .role-member { background: rgba(255,255,255,0.2); color: #fff; }
+  .hdr-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .hdr-btn {
+    background: rgba(255,255,255,0.15); color: #fff;
+    border: 1px solid rgba(255,255,255,0.25); border-radius: 8px;
+    padding: 4px 9px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .hdr-btn:hover { background: rgba(255,255,255,0.25); }
+  .pin-modal {
+    position: fixed; inset: 0; z-index: 9998;
+    background: rgba(0,0,0,0.45);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .pin-modal.open { display: flex; }
+  .my-att-card {
+    background: var(--accent-soft); border: 1.5px solid var(--accent);
+    border-radius: 12px; padding: 12px 14px; margin-bottom: 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .admin-row-actions {
+    display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px;
+  }
+  .btn-xs {
+    padding: 4px 8px; font-size: 11px; border-radius: 7px;
+    border: 1px solid var(--border); background: var(--surface-2);
+    color: var(--text); cursor: pointer; font-weight: 600;
+  }
+  .btn-xs.active-admin { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+  .btn-xs.danger { color: var(--danger); border-color: rgba(185,28,28,0.35); }
+
 </style>
 </head>
 <body>
-<div class="app-shell">
+<div id="loginOverlay">
+  <div class="login-card">
+    <h2 class="login-logo">YTB 🏀 아카이브</h2>
+    <div class="login-sub">멤버 로그인 후 출석·팀 편성·경기 기록을 확인할 수 있어요.</div>
+    <div class="login-field">
+      <label for="loginMemberSelect">이름 선택</label>
+      <select id="loginMemberSelect" class="login-select">
+        <option value="">명단 불러오는 중...</option>
+      </select>
+    </div>
+    <div class="login-field">
+      <label for="loginPinInput">PIN 번호 (초기값: 0000)</label>
+      <input type="password" id="loginPinInput" class="login-input" placeholder="4자리 이상 숫자" inputmode="numeric" maxlength="12">
+    </div>
+    <div class="login-err" id="loginErr"></div>
+    <button class="btn btn-primary" id="btnDoLogin" style="width:100%;padding:12px;font-size:15px;">로그인</button>
+  </div>
+</div>
+
+<div class="pin-modal" id="pinModal">
+  <div class="login-card" style="max-width:340px;">
+    <h3 style="margin:0 0 12px;font-size:17px;">🔑 내 PIN 번호 변경</h3>
+    <div class="login-field">
+      <label>현재 PIN</label>
+      <input type="password" id="oldPinInput" class="login-input" inputmode="numeric" placeholder="현재 PIN">
+    </div>
+    <div class="login-field">
+      <label>새 PIN (4자리 이상)</label>
+      <input type="password" id="newPinInput" class="login-input" inputmode="numeric" placeholder="새 PIN">
+    </div>
+    <div class="login-err" id="pinErr"></div>
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <button class="btn" id="btnCancelPin" style="flex:1;">취소</button>
+      <button class="btn btn-primary" id="btnSavePin" style="flex:1;">변경 저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="app-shell" id="appShell" style="display:none;">
   <header class="court-header">
     <svg class="court-svg" viewBox="0 0 180 130" fill="none">
       <rect x="6" y="6" width="168" height="118" stroke="white" stroke-width="2.5" rx="4"/>
@@ -611,6 +723,17 @@
         <div class="count-rec" id="hdrRec">출석 체크 대기</div>
       </div>
     </div>
+    <div class="user-bar">
+      <div class="user-pill">
+        <span id="hdrUserName">-</span>
+        <span class="role-badge role-member" id="hdrUserRole">일반 회원</span>
+      </div>
+      <div class="hdr-actions">
+        <button class="hdr-btn" id="btnSyncDb">🔄 동기화</button>
+        <button class="hdr-btn" id="btnOpenPinModal">🔑 PIN 변경</button>
+        <button class="hdr-btn" id="btnLogout">로그아웃</button>
+      </div>
+    </div>
   </header>
 
   <nav class="nav-tabs">
@@ -624,6 +747,13 @@
   <main class="main">
     <!-- TAB 1: 출석 체크 -->
     <section id="tab-attend" class="panel active">
+            <div id="myAttCard" class="my-att-card" style="display:none;">
+        <div>
+          <div style="font-weight:700;font-size:14px;" id="myAttTitle">내 이번 주 출석</div>
+          <div style="font-size:12px;color:var(--text-muted);" id="myAttSub">직접 참석 여부를 체크할 수 있어요</div>
+        </div>
+        <button class="btn btn-primary btn-sm" id="btnToggleMyAtt">출석 체크</button>
+      </div>
       <div class="toolbar">
         <input type="search" id="searchAttend" class="search-input" placeholder="이름 또는 생년 검색 (예: 인환, 94)">
         <button class="btn btn-primary" id="btnGoTeams">팀 짜기 →</button>
@@ -1029,48 +1159,53 @@ function getNextSaturdayISO() {
 }
 let currentRecDate = getNextSaturdayISO();
 
+const SB_URL = "https://brrxpeonsybhsygrvgnj.supabase.co";
+const SB_KEY = "sb_publishable_4x0FdWuvX3d0S4s2IqzblA_vDYZIH5l";
+let currentUser = null; // { id, name, year, role, pin }
+let DB_CACHE = { members: [], state: {}, records: {} };
+
+async function sbRpc(fnName, payload = {}) {
+  const res = await fetch(`${SB_URL}/rest/v1/rpc/${fnName}`, {
+    method: "POST",
+    headers: {
+      "apikey": SB_KEY,
+      "Authorization": `Bearer ${SB_KEY}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(payload)
+  });
+  if (!res.ok) throw new Error("서버 통신 오류 (" + res.status + ")");
+  return await res.json();
+}
+
+function isAdmin() {
+  return !!(currentUser && currentUser.role === "admin");
+}
+
 function readMemberState(m) {
-  try {
-    const raw = localStorage.getItem("m_" + m.id);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return {
-        ...m,
-        att: !!parsed.att,
-        pos: parsed.pos !== undefined ? parsed.pos : m.pos,
-        tier: parsed.tier || m.tier || "B"
-      };
-    }
-  } catch (e) {}
-  return { ...m, att: false };
+  return { ...m, att: !!m.att, pos: m.pos || "", tier: m.tier || "B" };
 }
 
 function writeMemberState(id, patch, base) {
-  const cur = readMemberState(base);
-  const next = {
-    att: patch.att !== undefined ? patch.att : cur.att,
-    pos: patch.pos !== undefined ? patch.pos : cur.pos,
-    tier: patch.tier !== undefined ? patch.tier : cur.tier
-  };
-  localStorage.setItem("m_" + id, JSON.stringify(next));
+  if (!isAdmin()) { showToast("운영진만 수정할 수 있어요"); return; }
+  const idx = DB_CACHE.members.findIndex(x => x.id === id);
+  if (idx >= 0) {
+    DB_CACHE.members[idx] = { ...DB_CACHE.members[idx], ...patch };
+    const m = DB_CACHE.members[idx];
+    sbRpc("ytb_admin_save_member", {
+      p_admin_id: currentUser.id,
+      p_admin_pin: currentUser.pin,
+      p_member: m
+    }).catch(e => showToast("저장 실패: " + e.message));
+  }
 }
 
 function getCustomGuests() {
-  const list = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k && k.startsWith("g_")) {
-      try {
-        const obj = JSON.parse(localStorage.getItem(k));
-        if (obj && obj.id) list.push(obj);
-      } catch (e) {}
-    }
-  }
-  return list.sort((a, b) => (a.id > b.id ? 1 : -1));
+  return DB_CACHE.members.filter(m => m.group === "guest").sort((a, b) => (a.id > b.id ? 1 : -1));
 }
 
 function getAllMembers() {
-  return [...DEFAULT_MEMBERS.map(readMemberState), ...getCustomGuests()];
+  return DB_CACHE.members.map(readMemberState);
 }
 
 function getRecommendedTeamCount(n) {
@@ -1087,14 +1222,18 @@ function getRuleMessage(n) {
 }
 
 function loadTeamsResult() {
-  try {
-    const raw = localStorage.getItem("teams_result");
-    return raw ? JSON.parse(raw) : null;
-  } catch (e) { return null; }
+  return DB_CACHE.state.teams_result || null;
 }
 
 function saveTeamsResult(res) {
-  localStorage.setItem("teams_result", JSON.stringify(res));
+  if (!isAdmin()) { showToast("운영진만 팀을 저장할 수 있어요"); return; }
+  DB_CACHE.state.teams_result = res;
+  sbRpc("ytb_admin_save_state", {
+    p_admin_id: currentUser.id,
+    p_admin_pin: currentUser.pin,
+    p_key: "teams_result",
+    p_value: res
+  }).catch(e => showToast("팀 저장 실패: " + e.message));
 }
 
 function showToast(msg) {
@@ -1160,7 +1299,7 @@ function makeMemberCard(m, isGuest) {
   div.addEventListener("click", () => {
     if (isGuest) {
       const next = { ...m, att: !m.att };
-      localStorage.setItem("g_" + m.id.replace(/^g_/, ""), JSON.stringify(next));
+      if (!isAdmin()) { showToast("운영진만 변경할 수 있어요"); return; } writeMemberState(m.id, { att: !m.att }, m);
     } else {
       writeMemberState(m.id, { att: !m.att }, m);
     }
@@ -1341,19 +1480,19 @@ function renderTeams() {
 }
 
 /* ===== RECORD TAB LOGIC ===== */
+function loadRecord(dateStr) {
+  return DB_CACHE.records[dateStr] || null;
+}
 function getRecord(dateStr) {
-  try {
-    const raw = localStorage.getItem("rec_" + dateStr);
-    if (raw) return JSON.parse(raw);
-  } catch (e) {}
+  if (DB_CACHE.records[dateStr]) return DB_CACHE.records[dateStr];
   return {
     date: dateStr,
     rounds: 3,
-    seeds: { A: 0, B: 1, C: 2 }, // A/B/C -> teamIdx
-    matches: {}, // key -> [s1, s2]
+    seeds: { A: 0, B: 1, C: 2 },
+    matches: {},
     finals: { sf: ["", ""], f: ["", ""] },
-    stats: {}, // memberId -> { pts, fg2, fg3 } (sum across all matches of the day)
-    matchStats: {} // matchKey -> { memberId -> { pts, fg2, fg3 } }
+    stats: {},
+    matchStats: {}
   };
 }
 
@@ -1373,21 +1512,27 @@ function recomputeDayStatsFromMatches(rec) {
 }
 
 function saveRecord(dateStr, rec) {
+  if (!rec) return;
+  if (!isAdmin()) { showToast("운영진만 기록을 수정할 수 있어요"); return; }
+  if (rec.locked && !rec._unlocking) { showToast("확정(잠금)된 기록입니다. 잠금 해제 후 수정하세요."); return; }
+  delete rec._unlocking;
   recomputeDayStatsFromMatches(rec);
   const checkedIds = getAllMembers().filter(m => m.att).map(m => m.id);
   const savedTeams = loadTeamsResult();
   if (!rec.attIds || rec.attIds.length === 0) rec.attIds = checkedIds;
   if (!rec.teamsSnapshot && savedTeams && savedTeams.teams) rec.teamsSnapshot = savedTeams.teams;
-  localStorage.setItem("rec_" + dateStr, JSON.stringify(rec));
+  DB_CACHE.records[dateStr] = rec;
+  sbRpc("ytb_admin_save_record", {
+    p_admin_id: currentUser.id,
+    p_admin_pin: currentUser.pin,
+    p_date: dateStr,
+    p_data: rec,
+    p_locked: !!rec.locked
+  }).catch(e => showToast("기록 저장 실패: " + e.message));
 }
 
 function getSavedRecordDates() {
-  const dates = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k && k.startsWith("rec_")) dates.push(k.slice(4));
-  }
-  return dates.sort().reverse();
+  return Object.keys(DB_CACHE.records).sort().reverse();
 }
 
 function getSchedulePairs(rounds, tc) {
@@ -1881,7 +2026,7 @@ function renderRecord() {
 }
 
 function renderSettings() {
-  const all = getAllMembers().filter(m => m.group === "active");
+  const all = getAllMembers().filter(m => m.group === "active" || m.group === "guest");
   const unsetCount = all.filter(m => !m.pos).length;
   document.getElementById("unsetCountBadge").textContent = `포지션 미설정 ${unsetCount}명`;
 
@@ -1922,8 +2067,47 @@ function renderSettings() {
       tierGroup.appendChild(btn);
     });
 
+    const adminRow = document.createElement("div");
+    adminRow.className = "admin-row-actions";
+    const isRowAdmin = m.role === "admin";
+    const roleBtn = document.createElement("button");
+    roleBtn.className = "btn-xs" + (isRowAdmin ? " active-admin" : "");
+    roleBtn.textContent = isRowAdmin ? "👑 운영진 (해제)" : "운영진 지정";
+    roleBtn.addEventListener("click", async () => {
+      const nextRole = isRowAdmin ? "member" : "admin";
+      if (m.id === currentUser.id && nextRole !== "admin") { showToast("본인의 운영진 권한은 해제할 수 없어요"); return; }
+      const r = await sbRpc("ytb_admin_set_role", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_target_id: m.id, p_role: nextRole });
+      if (r.ok) { m.role = nextRole; renderAll(); showToast(`${m.name}: ${nextRole === "admin" ? "운영진 지정됨" : "일반 회원으로 변경"}`); }
+      else showToast(r.error || "권한 변경 실패");
+    });
+    const resetPinBtn = document.createElement("button");
+    resetPinBtn.className = "btn-xs";
+    resetPinBtn.textContent = "PIN 초기화";
+    resetPinBtn.addEventListener("click", async () => {
+      const r = await sbRpc("ytb_admin_reset_pin", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_target_id: m.id });
+      if (r.ok) showToast(`${m.name} PIN이 0000으로 초기화됐어요`);
+    });
+    adminRow.appendChild(roleBtn);
+    adminRow.appendChild(resetPinBtn);
+    if (m.id !== currentUser.id) {
+      const delBtn = document.createElement("button");
+      delBtn.className = "btn-xs danger";
+      delBtn.textContent = "삭제";
+      delBtn.addEventListener("click", async () => {
+        if (delBtn.dataset.armed !== "1") {
+          delBtn.dataset.armed = "1"; delBtn.textContent = "확인?";
+          setTimeout(() => { delBtn.dataset.armed = "0"; delBtn.textContent = "삭제"; }, 2500);
+          return;
+        }
+        const r = await sbRpc("ytb_admin_delete_member", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_target_id: m.id });
+        if (r.ok) { DB_CACHE.members = DB_CACHE.members.filter(x => x.id !== m.id); renderAll(); showToast(`${m.name} 삭제됨`); }
+      });
+      adminRow.appendChild(delBtn);
+    }
+
     controls.appendChild(posGroup);
     controls.appendChild(tierGroup);
+    controls.appendChild(adminRow);
     card.appendChild(info);
     card.appendChild(controls);
     container.appendChild(card);
@@ -2171,7 +2355,7 @@ document.getElementById("btnSaveTodayAttend").addEventListener("click", () => {
   rec.attIds = getAllMembers().filter(m => m.att).map(m => m.id);
   const savedTeams = loadTeamsResult();
   if (savedTeams && savedTeams.teams) rec.teamsSnapshot = savedTeams.teams;
-  localStorage.setItem("rec_" + currentRecDate, JSON.stringify(rec));
+  saveRecord(currentRecDate, rec);
   renderLeaders();
   showToast(`${currentRecDate} 출석(${rec.attIds.length}명) 저장됨`);
 });
@@ -2214,7 +2398,9 @@ document.getElementById("btnResetLeaderDate").addEventListener("click", (e) => {
   btn.dataset.armed = "0";
   btn.textContent = "초기화";
   const target = leaderDateFilter;
-  localStorage.removeItem("rec_" + target);
+  if (!isAdmin()) { showToast("운영진만 삭제할 수 있어요"); return; }
+  delete DB_CACHE.records[target];
+  sbRpc("ytb_admin_delete_record", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_date: target });
   leaderDateFilter = "all";
   renderAll();
   showToast(`${target} 기록 초기화됨`);
@@ -2227,8 +2413,10 @@ document.getElementById("btnAddNewMember").addEventListener("click", () => {
   const tier = document.getElementById("newMemTier").value;
   if (!name) { showToast("이름을 입력해 주세요"); return; }
   const id = `${name}_${year}`;
-  const obj = { id, name, year, phone, pos, tier, att: false, group: "active", tag: "신규" };
-  localStorage.setItem("g_" + id, JSON.stringify(obj));
+  if (!isAdmin()) { showToast("운영진만 추가할 수 있어요"); return; }
+  const obj = { id, name, year, ageBand: Number(year) <= 75 ? "6050" : Number(year) <= 89 ? "40" : "30", phone, pos, tier, att: false, group: "active", tag: "신규", role: "member" };
+  DB_CACHE.members.push(obj);
+  sbRpc("ytb_admin_save_member", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_member: obj });
   document.getElementById("newMemName").value = "";
   document.getElementById("newMemYear").value = "";
   document.getElementById("newMemPhone").value = "";
@@ -2265,9 +2453,10 @@ document.querySelectorAll("#ageFilters .filter-chip").forEach(c => {
 document.getElementById("btnAskReset").addEventListener("click", () => { document.getElementById("confirmResetBar").classList.add("open"); });
 document.getElementById("btnCancelReset").addEventListener("click", () => { document.getElementById("confirmResetBar").classList.remove("open"); });
 document.getElementById("btnDoReset").addEventListener("click", () => {
-  DEFAULT_MEMBERS.forEach(m => { if (localStorage.getItem("m_" + m.id)) writeMemberState(m.id, { att: false }, m); });
-  getCustomGuests().forEach(g => { localStorage.setItem("g_" + g.id.replace(/^g_/, ""), JSON.stringify({ ...g, att: false })); });
-  localStorage.removeItem("teams_result");
+  if (!isAdmin()) return;
+  DB_CACHE.members.forEach(m => m.att = false);
+  delete DB_CACHE.state.teams_result;
+  sbRpc("ytb_admin_batch_att", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_att_ids: [] });
   document.getElementById("confirmResetBar").classList.remove("open");
   teamCountMode = null; swapPick = null; renderAll();
 });
@@ -2277,13 +2466,15 @@ document.getElementById("btnAddGuest").addEventListener("click", () => {
   const name = nameEl.value.trim();
   if (!name) { showToast("게스트 이름을 입력해 주세요"); return; }
   const ts = Date.now().toString(36);
+  if (!isAdmin()) { showToast("운영진만 추가할 수 있어요"); return; }
   const guest = {
     id: "g_" + ts, name, year: "", ageBand: "guest", phone: "",
-    pos: document.getElementById("guestPos").value,
+    pos: document.getElementById("guestPos").value || "SF",
     tier: document.getElementById("guestTier").value || "B",
-    group: "guest", att: true
+    group: "guest", att: true, role: "member"
   };
-  localStorage.setItem("g_" + ts, JSON.stringify(guest));
+  DB_CACHE.members.push(guest);
+  sbRpc("ytb_admin_save_member", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_member: guest });
   nameEl.value = ""; renderAll(); showToast(`${name} 게스트 추가됨`);
 });
 
@@ -2326,20 +2517,20 @@ function applyBulkNames(replaceMode) {
   const raw = document.getElementById("bulkNamesInput").value.trim();
   const msgEl = document.getElementById("bulkResultMsg");
   if (!raw) { showToast("명단 텍스트를 먼저 붙여넣어 주세요"); return; }
+  if (!isAdmin()) { showToast("운영진만 일괄 체크할 수 있어요"); return; }
   if (replaceMode) {
-    DEFAULT_MEMBERS.forEach(m => { if (localStorage.getItem("m_" + m.id)) writeMemberState(m.id, { att: false }, m); });
-    getCustomGuests().forEach(g => { localStorage.setItem("g_" + g.id.replace(/^g_/, ""), JSON.stringify({ ...g, att: false })); });
-    localStorage.removeItem("teams_result"); teamCountMode = null;
+    DB_CACHE.members.forEach(m => m.att = false);
+    delete DB_CACHE.state.teams_result; teamCountMode = null;
   }
-  const all = getAllMembers();
   let matchedCount = 0; const matchedNames = [];
-  all.forEach(m => {
+  DB_CACHE.members.forEach(m => {
     if (raw.includes(m.name)) {
-      if (m.group === "guest") localStorage.setItem("g_" + m.id.replace(/^g_/, ""), JSON.stringify({ ...m, att: true }));
-      else writeMemberState(m.id, { att: true }, m);
+      m.att = true;
       matchedCount++; matchedNames.push(m.name);
     }
   });
+  const attIds = DB_CACHE.members.filter(m => m.att).map(m => m.id);
+  sbRpc("ytb_admin_batch_att", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_att_ids: attIds });
   renderAll();
   msgEl.textContent = matchedCount > 0 ? `${matchedCount}명 출석 체크 완료: ${matchedNames.join(", ")}` : "일치하는 이름을 찾지 못했어요.";
   showToast(`${matchedCount}명 체크됨`);
@@ -2367,7 +2558,9 @@ document.getElementById("btnCancelResetRec").addEventListener("click", () => {
   document.getElementById("confirmResetRecBar").classList.remove("open");
 });
 document.getElementById("btnDoResetRec").addEventListener("click", () => {
-  localStorage.removeItem("rec_" + currentRecDate);
+  if (!isAdmin()) { showToast("운영진만 초기화할 수 있어요"); return; }
+  delete DB_CACHE.records[currentRecDate];
+  sbRpc("ytb_admin_delete_record", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_date: currentRecDate });
   document.getElementById("confirmResetRecBar").classList.remove("open");
   document.getElementById("reportPreviewWrap").style.display = "none";
   document.getElementById("recSummaryPre").textContent = "위 경기 점수와 선수 기록을 입력한 뒤 '텍스트 기사' 또는 '1시트 이미지 발행'을 눌러주세요.";
@@ -2662,7 +2855,192 @@ document.getElementById("btnExportSheet").addEventListener("click", () => {
   showToast("1시트 기사 리포트 생성됨!");
 });
 
-renderAll();
+
+function applyRoleUI() {
+  const admin = isAdmin();
+  document.getElementById("hdrUserName").textContent = currentUser ? `${currentUser.name} (${currentUser.year || "게스트"})` : "-";
+  const roleBadge = document.getElementById("hdrUserRole");
+  roleBadge.textContent = admin ? "👑 운영진" : "🏀 일반 회원";
+  roleBadge.className = "role-badge " + (admin ? "role-admin" : "role-member");
+
+  // Hide/show admin-only controls
+  const adminSelectors = [
+    "#btnAskReset", "#btnSaveTodayAttend", ".guest-box",
+    "#btnGenerate", "#teamCountToggle", "#swapHint",
+    "#btnSaveRecord", "#btnAskResetRec", "#btnToggleLockRec", "#roundToggle",
+    "#btnResetLeaderDate", '[data-tab="members"]'
+  ];
+  adminSelectors.forEach(sel => {
+    document.querySelectorAll(sel).forEach(el => {
+      el.style.display = admin ? "" : "none";
+    });
+  });
+  document.querySelectorAll("details.past-details").forEach(el => {
+    if (el.textContent.includes("카톡 명단")) el.style.display = admin ? "" : "none";
+  });
+
+  // Member self-attendance card
+  const myCard = document.getElementById("myAttCard");
+  const me = DB_CACHE.members.find(m => m.id === currentUser?.id);
+  if (me && !admin) {
+    myCard.style.display = "flex";
+    document.getElementById("myAttTitle").textContent = `${me.name}님 이번 주 출석: ${me.att ? "참석 ✅" : "미정/불참"}`;
+    const btn = document.getElementById("btnToggleMyAtt");
+    btn.textContent = me.att ? "불참으로 변경" : "출석 체크하기";
+    btn.className = "btn btn-sm " + (me.att ? "" : "btn-primary");
+  } else {
+    myCard.style.display = "none";
+  }
+
+  // Record lock button state
+  const rec = loadRecord(currentRecDate);
+  const lockBtn = document.getElementById("btnToggleLockRec");
+  if (lockBtn) {
+    lockBtn.textContent = rec && rec.locked ? "🔓 잠금 해제" : "🔒 확정(잠금)";
+    lockBtn.className = "btn btn-sm " + (rec && rec.locked ? "btn-ghost-danger" : "");
+  }
+}
+
+const _origRenderAll = renderAll;
+renderAll = function() {
+  _origRenderAll();
+  if (currentUser) applyRoleUI();
+};
+
+document.getElementById("btnToggleMyAtt").addEventListener("click", async () => {
+  const me = DB_CACHE.members.find(m => m.id === currentUser?.id);
+  if (!me) return;
+  const nextAtt = !me.att;
+  const res = await sbRpc("ytb_toggle_my_att", { p_id: currentUser.id, p_pin: currentUser.pin, p_att: nextAtt });
+  if (res.ok) {
+    me.att = nextAtt;
+    renderAll();
+    showToast(nextAtt ? "출석 체크 완료!" : "불참으로 변경됐어요");
+  } else {
+    showToast(res.error || "변경 실패");
+  }
+});
+
+document.getElementById("btnToggleLockRec").addEventListener("click", () => {
+  if (!isAdmin()) return;
+  const rec = getRecord(currentRecDate);
+  rec.locked = !rec.locked;
+  rec._unlocking = true;
+  saveRecord(currentRecDate, rec);
+  renderAll();
+  showToast(rec.locked ? `${currentRecDate} 기록이 확정(잠금)됐어요` : "잠금이 해제됐어요");
+});
+
+async function loadLoginList() {
+  try {
+    const list = await sbRpc("ytb_get_login_list");
+    const sel = document.getElementById("loginMemberSelect");
+    sel.innerHTML = '<option value="">-- 이름을 선택하세요 --</option>';
+    const groups = { active: "현 멤버", guest: "게스트", past: "과거 멤버" };
+    ["active", "guest", "past"].forEach(g => {
+      const items = list.filter(x => x.member_group === g);
+      if (items.length === 0) return;
+      const og = document.createElement("optgroup");
+      og.label = groups[g];
+      items.forEach(x => {
+        const opt = document.createElement("option");
+        opt.value = x.id;
+        opt.textContent = `${x.name}${x.year ? " (" + x.year + ")" : ""}${x.role === "admin" ? " ★운영진" : ""}`;
+        og.appendChild(opt);
+      });
+      sel.appendChild(og);
+    });
+  } catch (e) {
+    document.getElementById("loginErr").textContent = "명단을 불러오지 못했습니다: " + e.message;
+  }
+}
+
+async function performLogin(id, pin) {
+  const errEl = document.getElementById("loginErr");
+  errEl.textContent = "";
+  try {
+    const res = await sbRpc("ytb_login", { p_id: id, p_pin: pin });
+    if (!res.ok) {
+      errEl.textContent = res.error || "로그인 실패";
+      return false;
+    }
+    currentUser = { ...res.user, pin };
+    DB_CACHE = {
+      members: res.members || [],
+      state: res.state || {},
+      records: res.records || {}
+    };
+    localStorage.setItem("ytb_session", JSON.stringify({ id, pin }));
+    document.getElementById("loginOverlay").style.display = "none";
+    document.getElementById("appShell").style.display = "block";
+    renderAll();
+    return true;
+  } catch (e) {
+    errEl.textContent = "서버 연결 오류: " + e.message;
+    return false;
+  }
+}
+
+document.getElementById("btnDoLogin").addEventListener("click", async () => {
+  const id = document.getElementById("loginMemberSelect").value;
+  const pin = document.getElementById("loginPinInput").value.trim();
+  if (!id) { document.getElementById("loginErr").textContent = "이름을 선택해 주세요."; return; }
+  if (!pin) { document.getElementById("loginErr").textContent = "PIN 번호를 입력해 주세요."; return; }
+  const btn = document.getElementById("btnDoLogin");
+  btn.disabled = true; btn.textContent = "로그인 중...";
+  await performLogin(id, pin);
+  btn.disabled = false; btn.textContent = "로그인";
+});
+document.getElementById("loginPinInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") document.getElementById("btnDoLogin").click();
+});
+
+document.getElementById("btnSyncDb").addEventListener("click", async () => {
+  if (!currentUser) return;
+  const ok = await performLogin(currentUser.id, currentUser.pin);
+  if (ok) showToast("최신 데이터로 동기화됐어요");
+});
+
+document.getElementById("btnLogout").addEventListener("click", () => {
+  localStorage.removeItem("ytb_session");
+  currentUser = null;
+  document.getElementById("appShell").style.display = "none";
+  document.getElementById("loginOverlay").style.display = "flex";
+  document.getElementById("loginPinInput").value = "";
+  loadLoginList();
+});
+
+document.getElementById("btnOpenPinModal").addEventListener("click", () => {
+  document.getElementById("oldPinInput").value = "";
+  document.getElementById("newPinInput").value = "";
+  document.getElementById("pinErr").textContent = "";
+  document.getElementById("pinModal").classList.add("open");
+});
+document.getElementById("btnCancelPin").addEventListener("click", () => {
+  document.getElementById("pinModal").classList.remove("open");
+});
+document.getElementById("btnSavePin").addEventListener("click", async () => {
+  const oldPin = document.getElementById("oldPinInput").value.trim();
+  const newPin = document.getElementById("newPinInput").value.trim();
+  const errEl = document.getElementById("pinErr");
+  const res = await sbRpc("ytb_change_pin", { p_id: currentUser.id, p_old_pin: oldPin, p_new_pin: newPin });
+  if (!res.ok) { errEl.textContent = res.error || "변경 실패"; return; }
+  currentUser.pin = newPin;
+  localStorage.setItem("ytb_session", JSON.stringify({ id: currentUser.id, pin: newPin }));
+  document.getElementById("pinModal").classList.remove("open");
+  showToast("PIN 번호가 변경됐어요");
+});
+
+(async function initApp() {
+  await loadLoginList();
+  try {
+    const saved = JSON.parse(localStorage.getItem("ytb_session") || "null");
+    if (saved && saved.id && saved.pin) {
+      await performLogin(saved.id, saved.pin);
+    }
+  } catch (e) {}
+})();
+
 </script>
 <script>
   if ('serviceWorker' in navigator) {
