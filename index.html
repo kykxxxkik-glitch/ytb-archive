@@ -582,6 +582,46 @@
   .bottom-inner { max-width: 960px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .bottom-summary { font-size: 13px; font-weight: 600; }
   .bottom-summary small { display: block; font-size: 11px; color: var(--text-muted); font-weight: 500; }
+  .vote-countdown-card {
+    background: linear-gradient(135deg, rgba(249,115,22,0.16), rgba(249,115,22,0.05));
+    border: 1.5px solid rgba(249,115,22,0.55);
+    border-radius: 14px;
+    padding: 12px 16px;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+  .vote-countdown-card.urgent {
+    background: linear-gradient(135deg, rgba(239,68,68,0.20), rgba(249,115,22,0.08));
+    border-color: rgba(239,68,68,0.7);
+  }
+  .vote-countdown-card.closed {
+    background: var(--surface);
+    border-color: var(--border);
+  }
+  .vote-cd-label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 0.2px;
+  }
+  .vote-countdown-card.urgent .vote-cd-label { color: #f87171; }
+  .vote-countdown-card.closed .vote-cd-label { color: var(--text-muted); }
+  .vote-cd-timer {
+    font-size: 24px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    margin: 4px 0 2px;
+    color: var(--text);
+    letter-spacing: 0.5px;
+  }
+  .vote-countdown-card.closed .vote-cd-timer {
+    font-size: 18px;
+    color: #f87171;
+  }
+  .vote-cd-sub {
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
   details.past-details {
     margin-top: 14px;
     background: var(--surface);
@@ -747,6 +787,11 @@
   <main class="main">
     <!-- TAB 1: 출석 체크 -->
     <section id="tab-attend" class="panel active">
+      <div id="voteCountdownCard" class="vote-countdown-card">
+        <div class="vote-cd-label" id="voteCdLabel">⏰ 이번 주 출석 투표 마감까지 (매주 금요일 정오)</div>
+        <div class="vote-cd-timer" id="voteCdTimer">--:--:--</div>
+        <div class="vote-cd-sub" id="voteCdSub">마감 시한 계산 중...</div>
+      </div>
       <div class="rec-card" style="padding:10px 12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
           <span style="font-weight:700;font-size:13.5px;">📅 경기 날짜</span>
@@ -1360,7 +1405,52 @@ function makeMemberCard(m, isGuest) {
   return div;
 }
 
+function getVoteDeadlineForDate(dateStr) {
+  const base = dateStr ? new Date(dateStr + "T00:00:00+09:00") : new Date();
+  const day = base.getDay();
+  const diffToFri = day === 6 ? -1 : (5 - day);
+  const fri = new Date(base.getTime() + diffToFri * 86400000);
+  const y = fri.getFullYear();
+  const m = String(fri.getMonth() + 1).padStart(2, "0");
+  const d = String(fri.getDate()).padStart(2, "0");
+  return { iso: `${y}-${m}-${d}`, target: new Date(`${y}-${m}-${d}T12:00:00+09:00`) };
+}
+
+function updateVoteCountdown() {
+  const card = document.getElementById("voteCountdownCard");
+  const labelEl = document.getElementById("voteCdLabel");
+  const timerEl = document.getElementById("voteCdTimer");
+  const subEl = document.getElementById("voteCdSub");
+  if (!card || !labelEl || !timerEl || !subEl) return;
+
+  const { iso, target } = getVoteDeadlineForDate(currentRecDate);
+  const diff = target.getTime() - Date.now();
+  card.classList.remove("urgent", "closed");
+
+  if (diff <= 0) {
+    card.classList.add("closed");
+    labelEl.textContent = `🔒 ${currentRecDate} 경기 투표 마감`;
+    timerEl.textContent = "마감되었습니다";
+    subEl.textContent = `마감 시한: ${iso}(금) 12:00 정오`;
+    return;
+  }
+
+  const totalSec = Math.floor(diff / 1000);
+  const days = Math.floor(totalSec / 86400);
+  const hrs = String(Math.floor((totalSec % 86400) / 3600)).padStart(2, "0");
+  const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+  const secs = String(totalSec % 60).padStart(2, "0");
+
+  if (diff < 86400000) card.classList.add("urgent");
+  labelEl.textContent = `⏰ ${currentRecDate} 출석 투표 마감까지`;
+  timerEl.textContent = (days > 0 ? `D-${days} · ` : "") + `${hrs}:${mins}:${secs}`;
+  subEl.textContent = `매주 금요일 정오 마감 (${iso} 12:00)`;
+}
+
+setInterval(updateVoteCountdown, 1000);
+
 function renderAttend() {
+  updateVoteCountdown();
   const all = getAllMembers();
   const q = searchQuery.trim().toLowerCase();
   const activeGrid = document.getElementById("activeGrid");
