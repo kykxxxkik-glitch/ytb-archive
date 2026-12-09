@@ -1194,21 +1194,39 @@ function isAdmin() {
   return !!(currentUser && currentUser.role === "admin");
 }
 
+function getAttSetForDate(dateStr) {
+  const rec = DB_CACHE.records[dateStr];
+  return new Set(rec && Array.isArray(rec.attIds) ? rec.attIds : []);
+}
+
 function readMemberState(m) {
-  return { ...m, att: !!m.att, pos: m.pos || "", tier: m.tier || "B" };
+  const attSet = getAttSetForDate(currentRecDate);
+  return { ...m, att: attSet.has(m.id), pos: m.pos || "", tier: m.tier || "B" };
 }
 
 function writeMemberState(id, patch, base) {
   if (!isAdmin()) { showToast("운영진만 수정할 수 있어요"); return; }
-  const idx = DB_CACHE.members.findIndex(x => x.id === id);
-  if (idx >= 0) {
-    DB_CACHE.members[idx] = { ...DB_CACHE.members[idx], ...patch };
-    const m = DB_CACHE.members[idx];
-    sbRpc("ytb_admin_save_member", {
-      p_admin_id: currentUser.id,
-      p_admin_pin: currentUser.pin,
-      p_member: m
-    }).catch(e => showToast("저장 실패: " + e.message));
+  if (patch.att !== undefined) {
+    const rec = getRecord(currentRecDate);
+    const set = new Set(Array.isArray(rec.attIds) ? rec.attIds : []);
+    if (patch.att) set.add(id);
+    else set.delete(id);
+    rec.attIds = Array.from(set);
+    saveRecord(currentRecDate, rec);
+  }
+  const memberPatch = { ...patch };
+  delete memberPatch.att;
+  if (Object.keys(memberPatch).length > 0) {
+    const idx = DB_CACHE.members.findIndex(x => x.id === id);
+    if (idx >= 0) {
+      DB_CACHE.members[idx] = { ...DB_CACHE.members[idx], ...memberPatch };
+      const m = DB_CACHE.members[idx];
+      sbRpc("ytb_admin_save_member", {
+        p_admin_id: currentUser.id,
+        p_admin_pin: currentUser.pin,
+        p_member: m
+      }).catch(e => showToast("저장 실패: " + e.message));
+    }
   }
 }
 
@@ -1551,9 +1569,8 @@ function saveRecord(dateStr, rec) {
   if (rec.locked && !rec._unlocking) { showToast("확정(잠금)된 기록입니다. 잠금 해제 후 수정하세요."); return; }
   delete rec._unlocking;
   recomputeDayStatsFromMatches(rec);
-  const checkedIds = getAllMembers().filter(m => m.att).map(m => m.id);
   const savedTeams = loadTeamsResult();
-  if (!rec.attIds || rec.attIds.length === 0) rec.attIds = checkedIds;
+  if (!Array.isArray(rec.attIds)) rec.attIds = [];
   if (!rec.teamsSnapshot && savedTeams && savedTeams.teams) rec.teamsSnapshot = savedTeams.teams;
   DB_CACHE.records[dateStr] = rec;
   sbRpc("ytb_admin_save_record", {
@@ -2488,11 +2505,13 @@ document.getElementById("btnAskReset").addEventListener("click", () => { documen
 document.getElementById("btnCancelReset").addEventListener("click", () => { document.getElementById("confirmResetBar").classList.remove("open"); });
 document.getElementById("btnDoReset").addEventListener("click", () => {
   if (!isAdmin()) return;
-  DB_CACHE.members.forEach(m => m.att = false);
+  const rec = getRecord(currentRecDate);
+  rec.attIds = [];
+  saveRecord(currentRecDate, rec);
   delete DB_CACHE.state.teams_result;
-  sbRpc("ytb_admin_batch_att", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_att_ids: [] });
   document.getElementById("confirmResetBar").classList.remove("open");
   teamCountMode = null; swapPick = null; renderAll();
+  showToast(`${currentRecDate} 출석 초기화됨`);
 });
 
 document.getElementById("btnAddGuest").addEventListener("click", () => {
@@ -2505,11 +2524,16 @@ document.getElementById("btnAddGuest").addEventListener("click", () => {
     id: "g_" + ts, name, year: "", ageBand: "guest", phone: "",
     pos: document.getElementById("guestPos").value || "SF",
     tier: document.getElementById("guestTier").value || "B",
-    group: "guest", att: true, role: "member"
+    group: "guest", att: false, role: "member"
   };
   DB_CACHE.members.push(guest);
   sbRpc("ytb_admin_save_member", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_member: guest });
-  nameEl.value = ""; renderAll(); showToast(`${name} 게스트 추가됨`);
+  const rec = getRecord(currentRecDate);
+  const set = new Set(Array.isArray(rec.attIds) ? rec.attIds : []);
+  set.add(guest.id);
+  rec.attIds = Array.from(set);
+  saveRecord(currentRecDate, rec);
+  nameEl.value = ""; renderAll(); showToast(`${name} 게스트 추가·출석됨`);
 });
 
 document.querySelectorAll("#teamCountToggle .tc-btn").forEach(b => {
@@ -2552,19 +2576,20 @@ function applyBulkNames(replaceMode) {
   const msgEl = document.getElementById("bulkResultMsg");
   if (!raw) { showToast("명단 텍스트를 먼저 붙여넣어 주세요"); return; }
   if (!isAdmin()) { showToast("운영진만 일괄 체크할 수 있어요"); return; }
+  const rec = getRecord(currentRecDate);
+  const set = replaceMode ? new Set() : new Set(Array.isArray(rec.attIds) ? rec.attIds : []);
   if (replaceMode) {
-    DB_CACHE.members.forEach(m => m.att = false);
     delete DB_CACHE.state.teams_result; teamCountMode = null;
   }
   let matchedCount = 0; const matchedNames = [];
   DB_CACHE.members.forEach(m => {
     if (raw.includes(m.name)) {
-      m.att = true;
+      set.add(m.id);
       matchedCount++; matchedNames.push(m.name);
     }
   });
-  const attIds = DB_CACHE.members.filter(m => m.att).map(m => m.id);
-  sbRpc("ytb_admin_batch_att", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_att_ids: attIds });
+  rec.attIds = Array.from(set);
+  saveRecord(currentRecDate, rec);
   renderAll();
   msgEl.textContent = matchedCount > 0 ? `${matchedCount}명 출석 체크 완료: ${matchedNames.join(", ")}` : "일치하는 이름을 찾지 못했어요.";
   showToast(`${matchedCount}명 체크됨`);
@@ -2931,7 +2956,7 @@ function applyRoleUI() {
 
   // Member self-attendance card
   const myCard = document.getElementById("myAttCard");
-  const me = DB_CACHE.members.find(m => m.id === currentUser?.id);
+  const me = getAllMembers().find(m => m.id === currentUser?.id);
   if (me && !admin) {
     myCard.style.display = "flex";
     const dObj = new Date(currentRecDate + "T00:00:00");
@@ -2961,14 +2986,16 @@ renderAll = function() {
 };
 
 document.getElementById("btnToggleMyAtt").addEventListener("click", async () => {
-  const me = DB_CACHE.members.find(m => m.id === currentUser?.id);
+  const me = getAllMembers().find(m => m.id === currentUser?.id);
   if (!me) return;
   const nextAtt = !me.att;
-  const res = await sbRpc("ytb_toggle_my_att", { p_id: currentUser.id, p_pin: currentUser.pin, p_att: nextAtt });
+  const res = await sbRpc("ytb_toggle_my_att_date", { p_id: currentUser.id, p_pin: currentUser.pin, p_date: currentRecDate, p_att: nextAtt });
   if (res.ok) {
-    me.att = nextAtt;
+    const rec = getRecord(currentRecDate);
+    rec.attIds = res.attIds || [];
+    DB_CACHE.records[currentRecDate] = rec;
     renderAll();
-    showToast(nextAtt ? "출석 체크 완료!" : "불참으로 변경됐어요");
+    showToast(nextAtt ? `${currentRecDate} 출석 체크 완료!` : `${currentRecDate} 불참으로 변경됐어요`);
   } else {
     showToast(res.error || "변경 실패");
   }
