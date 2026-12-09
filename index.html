@@ -1764,6 +1764,11 @@ function recomputeDayStatsFromMatches(rec) {
   rec.stats = totals;
 }
 
+function isCurrentRecordLocked() {
+  const rec = loadRecord(currentRecDate);
+  return !!(rec && rec.locked);
+}
+
 function saveRecord(dateStr, rec) {
   if (!rec) return;
   if (!isAdmin()) { showToast("운영진만 기록을 수정할 수 있어요"); return; }
@@ -2914,6 +2919,7 @@ document.getElementById("btnSaveRecord").addEventListener("click", () => {
   showToast(`${currentRecDate} 경기 기록 저장됨`);
 });
 document.getElementById("btnAskResetRec").addEventListener("click", () => {
+  if (isCurrentRecordLocked()) { showToast("확정(잠금)된 날은 초기화할 수 없어요. 먼저 잠금을 해제해 주세요"); return; }
   document.getElementById("confirmResetRecBar").classList.add("open");
 });
 document.getElementById("btnCancelResetRec").addEventListener("click", () => {
