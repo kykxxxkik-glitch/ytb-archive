@@ -2728,10 +2728,18 @@ function updateRestoreButtons() {
   }
 }
 
-document.getElementById("btnAskReset").addEventListener("click", () => { document.getElementById("confirmResetBar").classList.add("open"); });
+document.getElementById("btnAskReset").addEventListener("click", () => {
+  if (isCurrentRecordLocked()) { showToast("확정(잠금)된 날은 초기화할 수 없어요. 기록 탭에서 잠금을 먼저 해제해 주세요"); return; }
+  document.getElementById("confirmResetBar").classList.add("open");
+});
 document.getElementById("btnCancelReset").addEventListener("click", () => { document.getElementById("confirmResetBar").classList.remove("open"); });
 document.getElementById("btnDoReset").addEventListener("click", () => {
   if (!isAdmin()) return;
+  if (isCurrentRecordLocked()) {
+    document.getElementById("confirmResetBar").classList.remove("open");
+    showToast("확정(잠금)된 날은 초기화할 수 없어요. 기록 탭에서 잠금을 먼저 해제해 주세요");
+    return;
+  }
   saveResetBackup("full", {
     date: currentRecDate,
     record: DB_CACHE.records[currentRecDate] ? JSON.parse(JSON.stringify(DB_CACHE.records[currentRecDate])) : null,
@@ -2913,6 +2921,11 @@ document.getElementById("btnCancelResetRec").addEventListener("click", () => {
 });
 document.getElementById("btnDoResetRec").addEventListener("click", () => {
   if (!isAdmin()) { showToast("운영진만 초기화할 수 있어요"); return; }
+  if (isCurrentRecordLocked()) {
+    document.getElementById("confirmResetRecBar").classList.remove("open");
+    showToast("확정(잠금)된 날은 초기화할 수 없어요. 먼저 잠금을 해제해 주세요");
+    return;
+  }
   const rec = getRecord(currentRecDate);
   saveResetBackup("rec", {
     date: currentRecDate,
