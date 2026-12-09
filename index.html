@@ -1186,6 +1186,13 @@ const DEFAULT_MEMBERS = [
 ];
 
 const SENIOR_BONUS = new Set(["윤창용", "임경진", "김성진", "진영대", "허성철"]);
+function isSaturdayDate(dateStr) {
+  if (!dateStr) return true;
+  return new Date(dateStr + "T00:00:00+09:00").getDay() === 6;
+}
+function hasSeniorBonusOnDate(name, dateStr) {
+  return SENIOR_BONUS.has(name) && isSaturdayDate(dateStr);
+}
 const TIER_SCORE = { S: 4, A: 3, B: 2, C: 1 };
 const TEAM_META = [
   { name: "백팀", cls: "white", dot: "⚪" },
@@ -2170,7 +2177,7 @@ function renderRecord() {
         const useMatchBucket = activeOpt && activeOpt.key !== "none";
         const mBucket = useMatchBucket ? (rec.matchStats[activeOpt.key] || {}) : rec.stats;
         const st = mBucket[id] || { pts: 0, fg2: 0, fg3: 0, ast: 0, reb: 0, stl: 0, blk: 0 };
-        const isSenior = SENIOR_BONUS.has(m.name);
+        const isSenior = hasSeniorBonusOnDate(m.name, currentRecDate);
         const fg2 = st.fg2 || 0;
         const fg3 = st.fg3 || 0;
 
@@ -2926,7 +2933,7 @@ function buildArticleData() {
   Object.entries(rec.stats || {}).forEach(([id, st]) => {
     const pts = st.pts || 0, fg2 = st.fg2 || 0, fg3 = st.fg3 || 0;
     if (pts > 0 && byId[id]) {
-      pStats.push({ name: byId[id].name, senior: SENIOR_BONUS.has(byId[id].name), pts, fg2, fg3 });
+      pStats.push({ name: byId[id].name, senior: hasSeniorBonusOnDate(byId[id].name, rec.date), pts, fg2, fg3 });
     }
   });
   pStats.sort((a, b) => b.pts - a.pts || b.fg3 - a.fg3);
