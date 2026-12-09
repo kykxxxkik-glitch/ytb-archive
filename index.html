@@ -855,11 +855,6 @@
       </div>
       <div class="member-grid" id="activeGrid"></div>
 
-      <details class="past-details">
-        <summary>과거 참석 & 현 미참 멤버 (23명 · 게스트 참석 시 체크)</summary>
-        <div class="member-grid" id="pastGrid" style="margin-top:10px;"></div>
-      </details>
-
       <div class="guest-box">
         <div style="font-weight:700;font-size:13.5px;">+ 일일 게스트 바로 추가</div>
         <div class="guest-form">
@@ -1484,21 +1479,15 @@ function renderAttend() {
   const all = getAllMembers();
   const q = searchQuery.trim().toLowerCase();
   const activeGrid = document.getElementById("activeGrid");
-  const pastGrid = document.getElementById("pastGrid");
   const guestGrid = document.getElementById("customGuestsList");
   activeGrid.innerHTML = "";
-  pastGrid.innerHTML = "";
   guestGrid.innerHTML = "";
 
   all.forEach(m => {
     const matchQ = !q || m.name.toLowerCase().includes(q) || (m.year && m.year.includes(q));
     if (!matchQ) return;
     if (m.group === "guest") { guestGrid.appendChild(makeMemberCard(m, true)); return; }
-    if (m.group === "past") {
-      if (ageFilter === "checked" && !m.att) return;
-      pastGrid.appendChild(makeMemberCard(m, false));
-      return;
-    }
+    if (m.group === "past") return;
     if (ageFilter === "checked" && !m.att) return;
     if (ageFilter !== "all" && ageFilter !== "checked" && m.ageBand !== ageFilter) return;
     activeGrid.appendChild(makeMemberCard(m, false));
