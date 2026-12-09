@@ -1433,12 +1433,14 @@ function makeMemberCard(m, isGuest) {
 function getVoteDeadlineForDate(dateStr) {
   const base = dateStr ? new Date(dateStr + "T00:00:00+09:00") : new Date();
   const day = base.getDay();
-  const diffToFri = day === 6 ? -1 : (5 - day);
-  const fri = new Date(base.getTime() + diffToFri * 86400000);
-  const y = fri.getFullYear();
-  const m = String(fri.getMonth() + 1).padStart(2, "0");
-  const d = String(fri.getDate()).padStart(2, "0");
-  return { iso: `${y}-${m}-${d}`, target: new Date(`${y}-${m}-${d}T12:00:00+09:00`) };
+  const isSun = day === 0;
+  const diff = (day === 6 || day === 0) ? -1 : (5 - day);
+  const dl = new Date(base.getTime() + diff * 86400000);
+  const y = dl.getFullYear();
+  const m = String(dl.getMonth() + 1).padStart(2, "0");
+  const d = String(dl.getDate()).padStart(2, "0");
+  const dlDayLabel = isSun ? "토" : "금";
+  return { iso: `${y}-${m}-${d}`, dlDayLabel, target: new Date(`${y}-${m}-${d}T12:00:00+09:00`) };
 }
 
 function updateVoteCountdown() {
@@ -1448,7 +1450,7 @@ function updateVoteCountdown() {
   const subEl = document.getElementById("voteCdSub");
   if (!card || !labelEl || !timerEl || !subEl) return;
 
-  const { iso, target } = getVoteDeadlineForDate(currentRecDate);
+  const { iso, dlDayLabel, target } = getVoteDeadlineForDate(currentRecDate);
   const diff = target.getTime() - Date.now();
   card.classList.remove("urgent", "closed");
 
@@ -1456,7 +1458,7 @@ function updateVoteCountdown() {
     card.classList.add("closed");
     labelEl.textContent = `🔒 ${currentRecDate} 경기 투표 마감`;
     timerEl.textContent = "마감되었습니다";
-    subEl.textContent = `마감 시한: ${iso}(금) 12:00 정오`;
+    subEl.textContent = `마감 시한: ${iso}(${dlDayLabel}) 12:00 정오`;
     return;
   }
 
@@ -1469,7 +1471,7 @@ function updateVoteCountdown() {
   if (diff < 86400000) card.classList.add("urgent");
   labelEl.textContent = `⏰ ${currentRecDate} 출석 투표 마감까지`;
   timerEl.textContent = (days > 0 ? `D-${days} · ` : "") + `${hrs}:${mins}:${secs}`;
-  subEl.textContent = `매주 금요일 정오 마감 (${iso} 12:00)`;
+  subEl.textContent = `매주 ${dlDayLabel}요일 정오 마감 (${iso} 12:00)`;
 }
 
 setInterval(updateVoteCountdown, 1000);
