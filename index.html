@@ -2040,7 +2040,7 @@ function renderSettings() {
     card.className = "set-card";
     const info = document.createElement("div");
     info.className = "set-info";
-    const phoneLink = m.phone && m.phone.startsWith("010") ? `<a href="tel:${m.phone}">${m.phone}</a>` : m.phone;
+    const phoneLink = m.phone && m.phone.startsWith("010") ? `<a href="tel:${m.phone}">${m.phone}</a>` : (m.phone || "");
     info.innerHTML = `
       <div class="set-name">${m.name} <span class="m-year">${m.year}</span> ${SENIOR_BONUS.has(m.name) ? '<span class="badge badge-senior">♡+1</span>' : ''} ${m.tag ? `<span class="badge badge-new">${m.tag}</span>` : ""}</div>
       <div class="set-sub">${phoneLink}</div>
