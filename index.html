@@ -1220,19 +1220,25 @@ let leaderSubTab = "stats"; // stats | att
 let leaderPeriod = "all"; // all | month | quarter | half | year
 let leaderDateFilter = "all"; // all | YYYY-MM-DD
 
+function formatLocalISO(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
 function getNextSaturdayISO() {
   const d = new Date();
   const day = d.getDay();
   const diff = (6 - day + 7) % 7;
   d.setDate(d.getDate() + diff);
-  return d.toISOString().slice(0, 10);
+  return formatLocalISO(d);
 }
 function getNextSundayISO() {
   const d = new Date();
   const day = d.getDay();
   const diff = (7 - day) % 7;
   d.setDate(d.getDate() + diff);
-  return d.toISOString().slice(0, 10);
+  return formatLocalISO(d);
 }
 let currentRecDate = getNextSaturdayISO();
 
