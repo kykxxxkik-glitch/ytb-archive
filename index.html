@@ -1018,8 +1018,6 @@
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
         <span style="font-size:12px;font-weight:700;color:var(--text-muted);flex-shrink:0;">일자별 조회</span>
         <select id="leaderDateSelect" class="select-sm" style="flex:1;"></select>
-        <button class="btn btn-sm btn-danger" id="btnResetLeaderDate" style="display:none;flex-shrink:0;">초기화</button>
-        <button class="btn btn-sm" id="btnRestoreLeaderDate" style="display:none;flex-shrink:0;" disabled>↩️ 복원</button>
       </div>
 
       <div id="subStatsPane">
@@ -2429,19 +2427,10 @@ function renderLeaders() {
   const periodLabels = { all: "전체", month: "월간", quarter: "분기", half: "반기", year: "연간" };
   const allDates = getSavedRecordDates();
   const dateSel = document.getElementById("leaderDateSelect");
-  const resetLeaderBtn = document.getElementById("btnResetLeaderDate");
   if (dateSel) {
     if (leaderDateFilter !== "all" && !allDates.includes(leaderDateFilter)) leaderDateFilter = "all";
     dateSel.innerHTML = `<option value="all" ${leaderDateFilter === "all" ? "selected" : ""}>기간 누적 (${periodLabels[leaderPeriod]})</option>` +
       allDates.map(d => `<option value="${d}" ${leaderDateFilter === d ? "selected" : ""}>${d} 일자 기록</option>`).join("");
-  }
-  if (resetLeaderBtn) {
-    resetLeaderBtn.style.display = isAdmin() && leaderDateFilter !== "all" ? "inline-flex" : "none";
-  }
-  const restoreLeaderBtn = document.getElementById("btnRestoreLeaderDate");
-  if (restoreLeaderBtn) {
-    const hasL = !!loadResetBackup("leader");
-    restoreLeaderBtn.style.display = isAdmin() && (leaderDateFilter !== "all" || hasL) ? "inline-flex" : "none";
   }
   updateRestoreButtons();
 
@@ -2649,45 +2638,6 @@ document.querySelectorAll("#periodFilterRow .filter-chip").forEach(c => {
 document.getElementById("leaderDateSelect").addEventListener("change", (e) => {
   leaderDateFilter = e.target.value;
   renderLeaders();
-});
-let resetLeaderConfirmTimer = null;
-document.getElementById("btnResetLeaderDate").addEventListener("click", (e) => {
-  if (leaderDateFilter === "all") return;
-  const btn = e.currentTarget;
-  if (btn.dataset.armed !== "1") {
-    btn.dataset.armed = "1";
-    btn.textContent = "정말 삭제?";
-    clearTimeout(resetLeaderConfirmTimer);
-    resetLeaderConfirmTimer = setTimeout(() => {
-      btn.dataset.armed = "0";
-      btn.textContent = "초기화";
-    }, 3000);
-    return;
-  }
-  clearTimeout(resetLeaderConfirmTimer);
-  btn.dataset.armed = "0";
-  btn.textContent = "초기화";
-  const target = leaderDateFilter;
-  if (!isAdmin()) { showToast("운영진만 삭제할 수 있어요"); return; }
-  saveResetBackup("leader", {
-    date: target,
-    record: DB_CACHE.records[target] ? JSON.parse(JSON.stringify(DB_CACHE.records[target])) : null
-  });
-  delete DB_CACHE.records[target];
-  sbRpc("ytb_admin_delete_record", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_date: target });
-  leaderDateFilter = "all";
-  renderAll();
-  showToast(`${target} 기록 초기화됨`);
-});
-document.getElementById("btnRestoreLeaderDate").addEventListener("click", () => {
-  if (!isAdmin()) return;
-  const bk = loadResetBackup("leader");
-  if (!bk || !bk.record) { showToast("복원할 직전 데이터가 없어요"); return; }
-  DB_CACHE.records[bk.date] = bk.record;
-  saveRecord(bk.date, bk.record);
-  leaderDateFilter = bk.date;
-  renderAll();
-  showToast(`${bk.date} 기록이 복원됐어요!`);
 });
 document.getElementById("btnAddNewMember").addEventListener("click", () => {
   const name = document.getElementById("newMemName").value.trim();
@@ -3266,7 +3216,7 @@ function applyRoleUI() {
     "#btnAskReset", "#btnRestoreFull", "#btnSaveTodayAttend", ".guest-box",
     "#btnGenerate", "#teamCountToggle", "#swapHint",
     "#btnSaveRecord", "#btnAskResetRec", "#btnRestoreRec", "#btnToggleLockRec", "#roundToggle",
-    "#btnResetLeaderDate", "#btnRestoreLeaderDate", '[data-tab="members"]'
+    '[data-tab="members"]'
   ];
   adminSelectors.forEach(sel => {
     document.querySelectorAll(sel).forEach(el => {
