@@ -2331,27 +2331,37 @@ function renderSettings() {
 
     const adminRow = document.createElement("div");
     adminRow.className = "admin-row-actions";
-    const isRowAdmin = m.role === "admin";
+    const SUPER_ADMIN_ID = "김인기_83";
+    const isSuperRow = m.id === SUPER_ADMIN_ID;
+    const isRowAdmin = m.role === "admin" || isSuperRow;
     const roleBtn = document.createElement("button");
     roleBtn.className = "btn-xs" + (isRowAdmin ? " active-admin" : "");
-    roleBtn.textContent = isRowAdmin ? "👑 운영진 (해제)" : "운영진 지정";
+    roleBtn.textContent = isSuperRow ? "👑 최고 운영진 (영구)" : (isRowAdmin ? "👑 운영진 (해제)" : "운영진 지정");
     roleBtn.addEventListener("click", async () => {
+      if (isSuperRow) { showToast("최고 운영진(김인기)의 권한은 변경할 수 없어요"); return; }
       const nextRole = isRowAdmin ? "member" : "admin";
       if (m.id === currentUser.id && nextRole !== "admin") { showToast("본인의 운영진 권한은 해제할 수 없어요"); return; }
+      if (nextRole === "admin" && currentUser.id !== SUPER_ADMIN_ID) {
+        const otherAdmins = all.filter(x => x.id !== SUPER_ADMIN_ID && x.role === "admin").length;
+        if (otherAdmins >= 3) { showToast("일반 운영진은 최대 3명까지만 추가 지정할 수 있어요"); return; }
+      }
       const r = await sbRpc("ytb_admin_set_role", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_target_id: m.id, p_role: nextRole });
       if (r.ok) { m.role = nextRole; renderAll(); showToast(`${m.name}: ${nextRole === "admin" ? "운영진 지정됨" : "일반 회원으로 변경"}`); }
       else showToast(r.error || "권한 변경 실패");
     });
-    const resetPinBtn = document.createElement("button");
-    resetPinBtn.className = "btn-xs";
-    resetPinBtn.textContent = "PIN 초기화";
-    resetPinBtn.addEventListener("click", async () => {
-      const r = await sbRpc("ytb_admin_reset_pin", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_target_id: m.id });
-      if (r.ok) showToast(`${m.name} PIN이 0000으로 초기화됐어요`);
-    });
     adminRow.appendChild(roleBtn);
-    adminRow.appendChild(resetPinBtn);
-    if (m.id !== currentUser.id) {
+    if (!isSuperRow || currentUser.id === SUPER_ADMIN_ID) {
+      const resetPinBtn = document.createElement("button");
+      resetPinBtn.className = "btn-xs";
+      resetPinBtn.textContent = "PIN 초기화";
+      resetPinBtn.addEventListener("click", async () => {
+        const r = await sbRpc("ytb_admin_reset_pin", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_target_id: m.id });
+        if (r.ok) showToast(`${m.name} PIN이 0000으로 초기화됐어요`);
+        else showToast(r.error || "PIN 초기화 실패");
+      });
+      adminRow.appendChild(resetPinBtn);
+    }
+    if (m.id !== currentUser.id && !isSuperRow) {
       const delBtn = document.createElement("button");
       delBtn.className = "btn-xs danger";
       delBtn.textContent = "삭제";
@@ -2363,6 +2373,7 @@ function renderSettings() {
         }
         const r = await sbRpc("ytb_admin_delete_member", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_target_id: m.id });
         if (r.ok) { DB_CACHE.members = DB_CACHE.members.filter(x => x.id !== m.id); renderAll(); showToast(`${m.name} 삭제됨`); }
+        else showToast(r.error || "삭제 실패");
       });
       adminRow.appendChild(delBtn);
     }
