@@ -1563,9 +1563,11 @@ function renderTeams() {
     return;
   }
 
+  const POS_ORDER = { PG: 0, SG: 1, SF: 2, PF: 3, C: 4 };
   teams.forEach((ids, tIdx) => {
     const meta = TEAM_META[tIdx] || TEAM_META[0];
-    const members = ids.map(id => byId[id]).filter(Boolean);
+    const members = ids.map(x => typeof x === "string" ? byId[x] : (x && x.id ? byId[x.id] || x : null)).filter(Boolean);
+    members.sort((a, b) => (POS_ORDER[a.pos] ?? 9) - (POS_ORDER[b.pos] ?? 9) || (TIER_SCORE[b.tier] || 2) - (TIER_SCORE[a.tier] || 2) || a.name.localeCompare(b.name, "ko"));
     const totalScore = members.reduce((acc, m) => acc + (TIER_SCORE[m.tier] || 2), 0);
     const avgScore = members.length ? (totalScore / members.length).toFixed(1) : "0.0";
 
