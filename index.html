@@ -801,6 +801,7 @@
         <div style="display:flex;gap:6px;align-items:center;">
           <span class="badge" id="attendDateStatus" style="display:none;"></span>
           <button class="btn btn-sm" id="btnAttendThisSat" style="padding:5px 9px;font-size:12px;">이번 주 토요일</button>
+          <button class="btn btn-sm" id="btnAttendThisSun" style="padding:5px 9px;font-size:12px;">이번 주 일요일</button>
         </div>
       </div>
             <div id="myAttCard" class="my-att-card" style="display:none;">
@@ -1228,6 +1229,13 @@ function getNextSaturdayISO() {
   const d = new Date();
   const day = d.getDay();
   const diff = (6 - day + 7) % 7;
+  d.setDate(d.getDate() + diff);
+  return d.toISOString().slice(0, 10);
+}
+function getNextSundayISO() {
+  const d = new Date();
+  const day = d.getDay();
+  const diff = (7 - day) % 7;
   d.setDate(d.getDate() + diff);
   return d.toISOString().slice(0, 10);
 }
@@ -2877,6 +2885,13 @@ document.getElementById("btnAttendThisSat").addEventListener("click", () => {
   if (recDateEl) recDateEl.value = currentRecDate;
   renderAll();
   showToast(`이번 주 토요일(${currentRecDate})로 맞췄어요`);
+});
+document.getElementById("btnAttendThisSun").addEventListener("click", () => {
+  currentRecDate = getNextSundayISO();
+  const recDateEl = document.getElementById("recDate");
+  if (recDateEl) recDateEl.value = currentRecDate;
+  renderAll();
+  showToast(`이번 주 일요일(${currentRecDate})로 맞췄어요`);
 });
 
 document.getElementById("recDate").addEventListener("change", (e) => {
