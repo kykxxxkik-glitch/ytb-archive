@@ -1186,6 +1186,15 @@ const DEFAULT_MEMBERS = [
 ];
 
 const SENIOR_BONUS = new Set(["윤창용", "임경진", "김성진", "진영대", "허성철"]);
+function getPosList(pos) {
+  return (pos || "").split("/").map(s => s.trim()).filter(Boolean);
+}
+function getPrimaryPos(pos) {
+  return getPosList(pos)[0] || "";
+}
+function getSecondaryPos(pos) {
+  return getPosList(pos)[1] || "";
+}
 function isSaturdayDate(dateStr) {
   if (!dateStr) return true;
   return new Date(dateStr + "T00:00:00+09:00").getDay() === 6;
@@ -1510,7 +1519,8 @@ function generateBalancedTeams(checkedMembers, tc, avoidPairs = null) {
     isSenior: SENIOR_BONUS.has(m.name) || m.ageBand === "6050",
     score: TIER_SCORE[m.tier] || 2,
     yr: parseYear(m.year),
-    posKey: m.pos || "Z",
+    posKey: getPrimaryPos(m.pos) || "Z",
+    pos2Key: getSecondaryPos(m.pos),
     rnd: Math.random()
   }));
   const targetAvgYr = scored.reduce((s, m) => s + m.yr, 0) / scored.length;
@@ -1535,6 +1545,7 @@ function generateBalancedTeams(checkedMembers, tc, avoidPairs = null) {
       const seniorCost = m.isSenior ? teamSeniorCounts[i] * 80 : 0;
       const scoreCost = teamScores[i] * 12;
       const posCost = (teamPosCounts[i][m.posKey] || 0) * 5;
+      const pos2Bonus = m.pos2Key ? ((teamPosCounts[i][m.pos2Key] || 0) === 0 ? -2.5 : (teamPosCounts[i][m.pos2Key] || 0) * 1.5) : 0;
       const nextAvgYr = (teamYears[i] + m.yr) / (teams[i].length + 1);
       const yrCost = Math.abs(nextAvgYr - targetAvgYr) * 1.8;
       let pairCost = 0;
@@ -1544,7 +1555,7 @@ function generateBalancedTeams(checkedMembers, tc, avoidPairs = null) {
           pairCost += (avoidPairs[k] || 0) * 9;
         }
       }
-      const cost = lenCost + seniorCost + scoreCost + posCost + yrCost + pairCost + Math.random() * 0.5;
+      const cost = lenCost + seniorCost + scoreCost + posCost + pos2Bonus + yrCost + pairCost + Math.random() * 0.5;
       if (cost < bestCost) { bestCost = cost; bestIdx = i; }
     }
     teams[bestIdx].push(m.id);
@@ -1628,7 +1639,7 @@ function renderTeams() {
     teamList.forEach((ids, tIdx) => {
       const meta = TEAM_META[tIdx] || TEAM_META[0];
       const members = ids.map(x => typeof x === "string" ? byId[x] : (x && x.id ? byId[x.id] || x : null)).filter(Boolean);
-      members.sort((a, b) => (POS_ORDER[a.pos] ?? 9) - (POS_ORDER[b.pos] ?? 9) || (TIER_SCORE[b.tier] || 2) - (TIER_SCORE[a.tier] || 2) || a.name.localeCompare(b.name, "ko"));
+      members.sort((a, b) => (POS_ORDER[getPrimaryPos(a.pos)] ?? 9) - (POS_ORDER[getPrimaryPos(b.pos)] ?? 9) || (TIER_SCORE[b.tier] || 2) - (TIER_SCORE[a.tier] || 2) || a.name.localeCompare(b.name, "ko"));
       const totalScore = members.reduce((acc, m) => acc + (TIER_SCORE[m.tier] || 2), 0);
       const avgScore = members.length ? (totalScore / members.length).toFixed(1) : "0.0";
 
@@ -2285,13 +2296,25 @@ function renderSettings() {
     const controls = document.createElement("div");
     controls.style.cssText = "display:flex;flex-direction:column;gap:5px;";
 
+    const posList = getPosList(m.pos);
     const posGroup = document.createElement("div");
     posGroup.className = "seg-group";
     ["", "PG", "SG", "SF", "PF", "C"].forEach(p => {
       const btn = document.createElement("button");
-      btn.className = "seg-btn" + (m.pos === p ? " active" : "");
-      btn.textContent = p || "미정";
-      btn.addEventListener("click", () => { writeMemberState(m.id, { pos: p }, m); renderAll(); });
+      const pIdx = p ? posList.indexOf(p) : -1;
+      const isAct = p ? pIdx >= 0 : posList.length === 0;
+      btn.className = "seg-btn" + (isAct ? " active" : "");
+      btn.textContent = !p ? "미정" : (pIdx === 0 && posList.length === 2 ? `${p}¹` : pIdx === 1 ? `${p}²` : p);
+      btn.addEventListener("click", () => {
+        if (!p) { writeMemberState(m.id, { pos: "" }, m); renderAll(); return; }
+        let next = [...posList];
+        const i = next.indexOf(p);
+        if (i >= 0) next.splice(i, 1);
+        else if (next.length < 2) next.push(p);
+        else { showToast("포지션은 최대 2개까지 선택할 수 있어요 (다시 누르면 해제)"); return; }
+        writeMemberState(m.id, { pos: next.join("/") }, m);
+        renderAll();
+      });
       posGroup.appendChild(btn);
     });
 
