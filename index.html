@@ -2843,13 +2843,17 @@ document.getElementById("btnCancelResetRec").addEventListener("click", () => {
 });
 document.getElementById("btnDoResetRec").addEventListener("click", () => {
   if (!isAdmin()) { showToast("운영진만 초기화할 수 있어요"); return; }
-  delete DB_CACHE.records[currentRecDate];
-  sbRpc("ytb_admin_delete_record", { p_admin_id: currentUser.id, p_admin_pin: currentUser.pin, p_date: currentRecDate });
+  const rec = getRecord(currentRecDate);
+  rec.matches = {};
+  rec.finals = { sf: ["", ""], f: ["", ""] };
+  rec.stats = {};
+  rec.matchStats = {};
+  saveRecord(currentRecDate, rec);
   document.getElementById("confirmResetRecBar").classList.remove("open");
   document.getElementById("reportPreviewWrap").style.display = "none";
   document.getElementById("recSummaryPre").textContent = "위 경기 점수와 선수 기록을 입력한 뒤 '텍스트 기사' 또는 '1시트 이미지 발행'을 눌러주세요.";
-  renderRecord();
-  showToast(`${currentRecDate} 경기 기록 초기화됨`);
+  renderAll();
+  showToast(`${currentRecDate} 경기 점수·개인 기록만 초기화됨 (출석 유지)`);
 });
 document.querySelectorAll("#roundToggle .tc-btn").forEach(b => {
   b.addEventListener("click", () => {
