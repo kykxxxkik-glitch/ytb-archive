@@ -1309,31 +1309,34 @@ function getAllMembers() {
 }
 
 function getRecommendedTeamCount(n) {
-  if (n <= 17) return 2;
-  if (n >= 22) return 3;
-  return n >= 21 ? 3 : 2;
+  if (n <= 18) return 2;
+  if (n >= 21) return 3;
+  return 2;
 }
 
 function getRuleMessage(n) {
-  if (n === 0) return ["출석 인원을 선택해 주세요", "18명 이하 2팀 · 21명 이상 3팀 · 18~21명 선택"];
-  if (n < 18) return [`출석 ${n}명 → 2팀 추천`, "18명 미만은 2팀 구성을 기본으로 해요"];
-  if (n >= 18 && n <= 21) return [`출석 ${n}명 → 2팀 vs 3팀 선택 구간`, "18~21명 사이는 원하시는 팀 수를 골라 주세요"];
-  return [`출석 ${n}명 → 3팀 추천`, "21명 이상은 3팀 구성을 기본으로 해요"];
+  if (n === 0) return ["출석 인원을 선택해 주세요", "18명 이하 2팀 · 21명 이상 3팀 · 19~20명 선택"];
+  if (n <= 18) return [`출석 ${n}명 → 2팀 우선`, "18명 이하는 2팀 구성을 기본으로 해요 (수동 3팀 가능)"];
+  if (n < 21) return [`출석 ${n}명 → 2팀 vs 3팀 선택 구간`, "19~20명은 원하시는 팀 수를 골라 주세요"];
+  return [`출석 ${n}명 → 3팀 우선`, "21명 이상은 3팀 구성을 기본으로 해요 (수동 2팀 가능)"];
 }
 
 function loadTeamsResult() {
-  return DB_CACHE.state.teams_result || null;
+  const rec = DB_CACHE.records[currentRecDate];
+  if (rec && rec.teamsResult && Array.isArray(rec.teamsResult.teams)) return rec.teamsResult;
+  if (rec && Array.isArray(rec.teamsSnapshot) && rec.teamsSnapshot.length >= 2) {
+    return { tc: rec.teamsSnapshot.length, teams: rec.teamsSnapshot };
+  }
+  return null;
 }
 
 function saveTeamsResult(res) {
   if (!isAdmin()) { showToast("운영진만 팀을 저장할 수 있어요"); return; }
+  const rec = getRecord(currentRecDate);
+  rec.teamsResult = res;
+  rec.teamsSnapshot = res.teams;
+  saveRecord(currentRecDate, rec);
   DB_CACHE.state.teams_result = res;
-  sbRpc("ytb_admin_save_state", {
-    p_admin_id: currentUser.id,
-    p_admin_pin: currentUser.pin,
-    p_key: "teams_result",
-    p_value: res
-  }).catch(e => showToast("팀 저장 실패: " + e.message));
 }
 
 function showToast(msg) {
@@ -2808,7 +2811,8 @@ document.querySelectorAll("#teamCountToggle .tc-btn").forEach(b => {
 document.getElementById("btnGenerate").addEventListener("click", () => {
   const checked = getAllMembers().filter(m => m.att);
   if (checked.length === 0) { showToast("먼저 출석자를 선택해 주세요"); return; }
-  const tc = teamCountMode || getRecommendedTeamCount(checked.length);
+  const saved = loadTeamsResult();
+  const tc = teamCountMode || (saved && saved.tc) || getRecommendedTeamCount(checked.length);
   if (tc === 2) {
     const games = generateTwoTeamGames(checked);
     saveTeamsResult({ tc: 2, teams: games[0], games, updatedAt: new Date().toISOString() });
@@ -2876,6 +2880,7 @@ document.getElementById("btnBulkAdd").addEventListener("click", () => applyBulkN
 document.getElementById("attendDate").addEventListener("change", (e) => {
   if (e.target.value) {
     currentRecDate = e.target.value;
+    teamCountMode = null; swapPick = null;
     const recDateEl = document.getElementById("recDate");
     if (recDateEl) recDateEl.value = currentRecDate;
     renderAll();
@@ -2883,6 +2888,7 @@ document.getElementById("attendDate").addEventListener("change", (e) => {
 });
 document.getElementById("btnAttendThisSat").addEventListener("click", () => {
   currentRecDate = getNextSaturdayISO();
+  teamCountMode = null; swapPick = null;
   const recDateEl = document.getElementById("recDate");
   if (recDateEl) recDateEl.value = currentRecDate;
   renderAll();
@@ -2890,6 +2896,7 @@ document.getElementById("btnAttendThisSat").addEventListener("click", () => {
 });
 document.getElementById("btnAttendThisSun").addEventListener("click", () => {
   currentRecDate = getNextSundayISO();
+  teamCountMode = null; swapPick = null;
   const recDateEl = document.getElementById("recDate");
   if (recDateEl) recDateEl.value = currentRecDate;
   renderAll();
@@ -2897,7 +2904,7 @@ document.getElementById("btnAttendThisSun").addEventListener("click", () => {
 });
 
 document.getElementById("recDate").addEventListener("change", (e) => {
-  if (e.target.value) { currentRecDate = e.target.value; renderAll(); }
+  if (e.target.value) { currentRecDate = e.target.value; teamCountMode = null; swapPick = null; renderAll(); }
 });
 document.getElementById("activeMatchSelect").addEventListener("change", (e) => {
   activeMatchKey = e.target.value;
