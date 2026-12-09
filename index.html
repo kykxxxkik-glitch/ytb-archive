@@ -1484,6 +1484,7 @@ function generateBalancedTeams(checkedMembers, tc) {
   };
   const scored = checkedMembers.map(m => ({
     ...m,
+    isSenior: SENIOR_BONUS.has(m.name) || m.ageBand === "6050",
     score: TIER_SCORE[m.tier] || 2,
     yr: parseYear(m.year),
     posKey: m.pos || "Z",
@@ -1491,6 +1492,7 @@ function generateBalancedTeams(checkedMembers, tc) {
   }));
   const targetAvgYr = scored.reduce((s, m) => s + m.yr, 0) / scored.length;
   scored.sort((a, b) => {
+    if (a.isSenior !== b.isSenior) return a.isSenior ? -1 : 1;
     if (b.score !== a.score) return b.score - a.score;
     if (a.yr !== b.yr) return a.yr - b.yr;
     return a.rnd - b.rnd;
@@ -1499,6 +1501,7 @@ function generateBalancedTeams(checkedMembers, tc) {
   const teams = Array.from({ length: tc }, () => []);
   const teamScores = Array(tc).fill(0);
   const teamYears = Array(tc).fill(0);
+  const teamSeniorCounts = Array(tc).fill(0);
   const teamPosCounts = Array.from({ length: tc }, () => ({}));
 
   for (const m of scored) {
@@ -1506,14 +1509,16 @@ function generateBalancedTeams(checkedMembers, tc) {
     let bestCost = Infinity;
     for (let i = 0; i < tc; i++) {
       const lenCost = teams[i].length * 100;
+      const seniorCost = m.isSenior ? teamSeniorCounts[i] * 80 : 0;
       const scoreCost = teamScores[i] * 12;
       const posCost = (teamPosCounts[i][m.posKey] || 0) * 5;
       const nextAvgYr = (teamYears[i] + m.yr) / (teams[i].length + 1);
       const yrCost = Math.abs(nextAvgYr - targetAvgYr) * 1.8;
-      const cost = lenCost + scoreCost + posCost + yrCost + Math.random() * 0.5;
+      const cost = lenCost + seniorCost + scoreCost + posCost + yrCost + Math.random() * 0.5;
       if (cost < bestCost) { bestCost = cost; bestIdx = i; }
     }
     teams[bestIdx].push(m.id);
+    if (m.isSenior) teamSeniorCounts[bestIdx] += 1;
     teamScores[bestIdx] += m.score;
     teamYears[bestIdx] += m.yr;
     teamPosCounts[bestIdx][m.posKey] = (teamPosCounts[bestIdx][m.posKey] || 0) + 1;

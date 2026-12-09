@@ -1,5 +1,5 @@
 /* YTB 🏀 아카이브 — 기본 서비스워커 */
-const CACHE = 'ytb-archive-v6';
+const CACHE = 'ytb-archive-v7';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
