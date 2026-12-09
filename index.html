@@ -747,6 +747,17 @@
   <main class="main">
     <!-- TAB 1: 출석 체크 -->
     <section id="tab-attend" class="panel active">
+      <div class="rec-card" style="padding:10px 12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-weight:700;font-size:13.5px;">📅 경기 날짜</span>
+          <input type="date" id="attendDate" class="input-sm" style="width:auto;padding:6px 10px;">
+          <span class="badge" id="attendDateDay">토</span>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span class="badge" id="attendDateStatus" style="display:none;"></span>
+          <button class="btn btn-sm" id="btnAttendThisSat" style="padding:5px 9px;font-size:12px;">이번 주 토요일</button>
+        </div>
+      </div>
             <div id="myAttCard" class="my-att-card" style="display:none;">
         <div>
           <div style="font-weight:700;font-size:14px;" id="myAttTitle">내 이번 주 출석</div>
@@ -1257,6 +1268,28 @@ function renderHeaderAndSummary() {
     else recText = "3팀 추천";
   }
   document.getElementById("hdrRec").textContent = recText;
+  const activeCount = all.filter(m => m.group === "active").length;
+  const allChip = document.querySelector('#ageFilters .filter-chip[data-age="all"]');
+  if (allChip) allChip.textContent = `전체 (${activeCount})`;
+  const brandSub = document.querySelector(".brand-sub");
+  if (brandSub) brandSub.textContent = `2027 멤버 ${activeCount}명 · 실력/포지션/연령 균형 · 경기 기록`;
+
+  const attDateEl = document.getElementById("attendDate");
+  if (attDateEl) {
+    attDateEl.value = currentRecDate;
+    const dObj = new Date(currentRecDate + "T00:00:00");
+    const dayNames = ["일", "월", "화", "수", "목", "금", "토"];
+    const dayStr = isNaN(dObj.getTime()) ? "" : dayNames[dObj.getDay()];
+    document.getElementById("attendDateDay").textContent = dayStr ? `${dayStr}요일` : "";
+    const savedRec = loadRecord(currentRecDate);
+    const stEl = document.getElementById("attendDateStatus");
+    if (savedRec && savedRec.attIds && savedRec.attIds.length > 0) {
+      stEl.style.display = "inline-block";
+      stEl.textContent = `저장됨 · ${savedRec.attIds.length}명`;
+    } else {
+      stEl.style.display = "none";
+    }
+  }
   document.getElementById("checkedNamesMini").textContent = `${n}명 선택됨`;
   document.getElementById("bottomCount").textContent = `출석 ${n}명`;
   document.getElementById("bottomDetail").textContent = n === 0
@@ -2539,8 +2572,24 @@ function applyBulkNames(replaceMode) {
 document.getElementById("btnBulkReplace").addEventListener("click", () => applyBulkNames(true));
 document.getElementById("btnBulkAdd").addEventListener("click", () => applyBulkNames(false));
 
+document.getElementById("attendDate").addEventListener("change", (e) => {
+  if (e.target.value) {
+    currentRecDate = e.target.value;
+    const recDateEl = document.getElementById("recDate");
+    if (recDateEl) recDateEl.value = currentRecDate;
+    renderAll();
+  }
+});
+document.getElementById("btnAttendThisSat").addEventListener("click", () => {
+  currentRecDate = getNextSaturdayISO();
+  const recDateEl = document.getElementById("recDate");
+  if (recDateEl) recDateEl.value = currentRecDate;
+  renderAll();
+  showToast(`이번 주 토요일(${currentRecDate})로 맞췄어요`);
+});
+
 document.getElementById("recDate").addEventListener("change", (e) => {
-  if (e.target.value) { currentRecDate = e.target.value; renderRecord(); }
+  if (e.target.value) { currentRecDate = e.target.value; renderAll(); }
 });
 document.getElementById("activeMatchSelect").addEventListener("change", (e) => {
   activeMatchKey = e.target.value;
@@ -2885,7 +2934,10 @@ function applyRoleUI() {
   const me = DB_CACHE.members.find(m => m.id === currentUser?.id);
   if (me && !admin) {
     myCard.style.display = "flex";
-    document.getElementById("myAttTitle").textContent = `${me.name}님 이번 주 출석: ${me.att ? "참석 ✅" : "미정/불참"}`;
+    const dObj = new Date(currentRecDate + "T00:00:00");
+    const dayNames = ["일", "월", "화", "수", "목", "금", "토"];
+    const dLabel = isNaN(dObj.getTime()) ? currentRecDate : `${currentRecDate} (${dayNames[dObj.getDay()]})`;
+    document.getElementById("myAttTitle").textContent = `${dLabel} · ${me.name}님: ${me.att ? "참석 ✅" : "미정/불참"}`;
     const btn = document.getElementById("btnToggleMyAtt");
     btn.textContent = me.att ? "불참으로 변경" : "출석 체크하기";
     btn.className = "btn btn-sm " + (me.att ? "" : "btn-primary");
