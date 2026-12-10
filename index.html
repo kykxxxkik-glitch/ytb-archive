@@ -123,7 +123,7 @@
     top: 0;
     z-index: 20;
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     background: var(--surface);
     border-bottom: 1px solid var(--border);
   }
@@ -139,6 +139,13 @@
     cursor: pointer;
     position: relative;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tab-emoji { margin-right: 2px; }
+  @media (max-width: 640px) {
+    .nav-tab { font-size: 10.5px; padding: 7px 1px; line-height: 1.2; letter-spacing: -0.3px; }
+    .tab-emoji { display: block; font-size: 13px; margin: 0 0 1px; }
   }
   .nav-tab.active { color: var(--accent); }
   .nav-tab.active::after {
@@ -725,6 +732,101 @@
   .btn-xs.active-admin { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
   .btn-xs.danger { color: var(--danger); border-color: rgba(185,28,28,0.35); }
 
+  /* ===== 💬 게시판 (v40) ===== */
+  .board-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 2px 10px; }
+  .board-title { font-family: 'Do Hyeon', 'Pretendard', sans-serif; font-size: 20px; line-height: 1.2; }
+  .board-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+  .composer {
+    background: var(--surface); border: 1.5px solid var(--border); border-radius: 14px;
+    padding: 12px; margin-bottom: 14px; box-shadow: var(--shadow);
+  }
+  .composer-top { display: flex; gap: 9px; align-items: flex-start; }
+  .composer textarea {
+    flex: 1; min-width: 0; width: 100%; border: none; background: none; color: var(--text);
+    font-family: inherit; font-size: 15px; line-height: 1.5; resize: vertical; min-height: 66px; outline: none;
+  }
+  .composer textarea::placeholder { color: var(--text-muted); }
+  .composer-thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  .composer-thumbs:empty { display: none; }
+  .thumb { position: relative; aspect-ratio: 1 / 1; border-radius: 10px; overflow: hidden; background: var(--surface-2); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb-x {
+    position: absolute; top: 3px; right: 3px; width: 21px; height: 21px; border-radius: 50%;
+    border: none; background: rgba(0,0,0,0.62); color: #fff; font-size: 12px; line-height: 1;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  .composer-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 9px; }
+  .composer-tools { display: flex; align-items: center; gap: 7px; }
+  .composer-hint { font-size: 11px; color: var(--text-muted); }
+
+  .post {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 12px 13px; margin-bottom: 10px; box-shadow: var(--shadow);
+  }
+  .post.pinned { border: 1.5px solid var(--accent); background: linear-gradient(180deg, var(--accent-soft) 0%, var(--surface) 46%); }
+  .post-head { display: flex; align-items: center; gap: 9px; margin-bottom: 7px; }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 14px; color: #fff; flex-shrink: 0;
+    background: linear-gradient(135deg, #2563eb, #1e3a8a);
+  }
+  .post-who { min-width: 0; flex: 1; }
+  .post-name { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .post-meta { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+  .post-pin-badge {
+    font-size: 10px; font-weight: 800; color: var(--accent); border: 1px solid var(--accent);
+    border-radius: 999px; padding: 1px 6px; flex-shrink: 0;
+  }
+  .post-body { font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; margin-top: 2px; }
+  .post-imgs { display: grid; gap: 4px; margin-top: 9px; border-radius: 12px; overflow: hidden; }
+  .post-imgs.n1 { grid-template-columns: 1fr; }
+  .post-imgs.n2 { grid-template-columns: 1fr 1fr; }
+  .post-imgs.n3, .post-imgs.n4 { grid-template-columns: 1fr 1fr; }
+  .post-imgs img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; background: var(--surface-2); aspect-ratio: 1 / 1; }
+  .post-imgs.n1 img { aspect-ratio: auto; max-height: 460px; object-fit: contain; background: #000; }
+  .post-imgs.n3 img:first-child { grid-row: span 2; }
+  .post-actions { display: flex; align-items: center; gap: 5px; margin-top: 9px; flex-wrap: wrap; }
+  .act-btn {
+    appearance: none; border: 1px solid transparent; background: none; color: var(--text-muted);
+    font-family: inherit; font-size: 12.5px; font-weight: 600; padding: 4px 8px; border-radius: 9px;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .act-btn:hover { background: var(--surface-2); }
+  .act-btn.liked { color: #e11d48; }
+  .act-btn:disabled { opacity: 0.55; cursor: default; }
+  .comment-box { margin-top: 8px; border-top: 1px dashed var(--border); padding-top: 7px; }
+  .comment { display: flex; gap: 7px; padding: 5px 0; font-size: 13px; align-items: flex-start; }
+  .c-avatar {
+    width: 25px; height: 25px; border-radius: 50%; background: var(--surface-2); color: var(--text);
+    display: flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 800; flex-shrink: 0;
+  }
+  .c-main { flex: 1; min-width: 0; }
+  .c-name { font-weight: 700; font-size: 12px; }
+  .c-time { font-size: 10.5px; color: var(--text-muted); font-weight: 500; margin-left: 5px; }
+  .c-text { white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
+  .c-del { border: none; background: none; color: var(--text-muted); font-size: 11px; cursor: pointer; padding: 2px 3px; flex-shrink: 0; }
+  .comment-input-row { display: flex; gap: 6px; margin-top: 7px; }
+  .comment-input {
+    flex: 1; min-width: 0; border: 1px solid var(--border); background: var(--bg); border-radius: 9px;
+    padding: 7px 10px; font-size: 13px; font-family: inherit; color: var(--text); outline: none;
+  }
+  .comment-input:focus { border-color: var(--accent); }
+  .board-empty {
+    text-align: center; color: var(--text-muted); font-size: 13px; padding: 30px 12px;
+    border: 1px dashed var(--border); border-radius: 14px; line-height: 1.6;
+  }
+  .lightbox {
+    position: fixed; inset: 0; z-index: 9997; background: rgba(0,0,0,0.93);
+    display: none; align-items: center; justify-content: center; padding: 12px;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
+  .lightbox-close {
+    position: absolute; top: 14px; right: 16px; background: rgba(255,255,255,0.18);
+    border: none; color: #fff; font-size: 20px; width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
+  }
+
 </style>
 </head>
 <body>
@@ -733,7 +835,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v39</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v40</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -781,7 +883,7 @@
       <div style="display:flex;align-items:center;gap:12px;">
         <img src="ytb-logo.jpg" alt="YTB 로고" style="width:48px;height:48px;border-radius:12px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         <div>
-          <h1 class="brand-title">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v39</span></h1>
+          <h1 class="brand-title">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v40</span></h1>
           <div class="brand-sub">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
@@ -804,16 +906,46 @@
   </header>
 
   <nav class="nav-tabs">
-    <button class="nav-tab active" data-tab="attend">출석 체크</button>
-    <button class="nav-tab" data-tab="teams">팀 편성</button>
-    <button class="nav-tab" data-tab="record">경기 기록</button>
-    <button class="nav-tab" data-tab="leaders">누적·출석률</button>
-    <button class="nav-tab" data-tab="members">멤버 설정</button>
+    <button class="nav-tab active" data-tab="board"><span class="tab-emoji">💬</span> 게시판</button>
+    <button class="nav-tab" data-tab="attend"><span class="tab-emoji">✅</span> 출석 체크</button>
+    <button class="nav-tab" data-tab="teams"><span class="tab-emoji">🏀</span> 팀 편성</button>
+    <button class="nav-tab" data-tab="record"><span class="tab-emoji">📊</span> 경기 기록</button>
+    <button class="nav-tab" data-tab="leaders"><span class="tab-emoji">🏆</span> 누적·출석률</button>
+    <button class="nav-tab" data-tab="members"><span class="tab-emoji">⚙️</span> 멤버 설정</button>
   </nav>
 
   <main class="main">
+    <!-- TAB 0: 💬 게시판 -->
+    <section id="tab-board" class="panel active">
+      <div class="board-head">
+        <div>
+          <div class="board-title">💬 게시판</div>
+          <div class="board-sub">토농 이야기 · 사진 · 공지</div>
+        </div>
+        <button class="btn btn-sm" id="btnBoardRefresh">🔄 새로고침</button>
+      </div>
+
+      <div class="composer" id="boardComposer" style="display:none;">
+        <div class="composer-top">
+          <div class="avatar" id="boardMyAvatar">나</div>
+          <textarea id="boardText" placeholder="토농에 남기고 싶은 이야기를 적어 주세요" rows="3" maxlength="4000"></textarea>
+        </div>
+        <div class="composer-thumbs" id="boardThumbs"></div>
+        <div class="composer-actions">
+          <div class="composer-tools">
+            <label class="btn btn-sm" for="boardFile" style="cursor:pointer;">📷 사진</label>
+            <input type="file" id="boardFile" accept="image/*" multiple hidden>
+            <span class="composer-hint" id="boardHint">사진 최대 4장</span>
+          </div>
+          <button class="btn btn-sm btn-primary" id="btnBoardPost">게시하기</button>
+        </div>
+      </div>
+
+      <div id="boardFeed" class="board-feed"></div>
+    </section>
+
     <!-- TAB 1: 출석 체크 -->
-    <section id="tab-attend" class="panel active">
+    <section id="tab-attend" class="panel">
       <div id="voteCountdownCard" class="vote-countdown-card">
         <div class="vote-cd-label" id="voteCdLabel">⏰ 이번 주 출석 투표 마감까지 (매주 금요일 정오)</div>
         <div class="vote-cd-timer" id="voteCdTimer">--:--:--</div>
@@ -1169,6 +1301,11 @@
 </div>
 
 <div class="toast" id="toast">저장되었습니다</div>
+
+<div class="lightbox" id="boardLightbox">
+  <button class="lightbox-close" id="boardLightboxClose" aria-label="닫기">✕</button>
+  <img id="boardLightboxImg" alt="확대 사진">
+</div>
 
 <script>
 const DEFAULT_MEMBERS = [
@@ -2687,6 +2824,7 @@ document.querySelectorAll(".nav-tab").forEach(btn => {
     document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
     btn.classList.add("active");
     document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+    if (btn.dataset.tab === "board" && typeof boardLoad === "function") boardLoad();
   });
 });
 
@@ -3481,6 +3619,7 @@ async function performLogin(id, pin) {
     document.getElementById("loginOverlay").style.display = "none";
     document.getElementById("appShell").style.display = "block";
     renderAll();
+    if (typeof boardLoad === "function") boardLoad();
     return true;
   } catch (e) {
     errEl.textContent = "서버 연결 오류: " + e.message;
@@ -3518,6 +3657,7 @@ document.getElementById("btnSyncDb").addEventListener("click", async () => {
 document.getElementById("btnLogout").addEventListener("click", () => {
   localStorage.removeItem("ytb_session");
   currentUser = null;
+  if (typeof boardReset === "function") boardReset();
   document.getElementById("appShell").style.display = "none";
   document.getElementById("loginOverlay").style.display = "flex";
   document.getElementById("loginPinInput").value = "";
@@ -3701,6 +3841,396 @@ document.getElementById("btnAdminPush").addEventListener("click", async () => {
     showToast("알림 설정 실패: " + e.message);
   }
 });
+
+/* ============================================================
+   💬 게시판 (v40) — 트위터/스레드 스타일 피드
+   ============================================================ */
+const BOARD_MAX_IMAGES = 4;
+let boardPosts = [];
+let boardOpenComments = new Set();
+let boardDraftImages = [];
+let boardBusy = false;
+
+function boardReset() {
+  boardPosts = [];
+  boardOpenComments = new Set();
+  boardDraftImages = [];
+  const feed = document.getElementById("boardFeed");
+  if (feed) feed.innerHTML = "";
+  const ta = document.getElementById("boardText");
+  if (ta) ta.value = "";
+  boardRenderThumbs();
+}
+
+function boardEsc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function boardInitial(name) {
+  const n = String(name || "?").trim();
+  return n ? n.slice(0, 1) : "?";
+}
+
+function boardAgo(iso) {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  const diff = Math.floor((Date.now() - d.getTime()) / 1000);
+  if (diff < 60) return "방금 전";
+  if (diff < 3600) return Math.floor(diff / 60) + "분 전";
+  if (diff < 86400) return Math.floor(diff / 3600) + "시간 전";
+  if (diff < 86400 * 7) return Math.floor(diff / 86400) + "일 전";
+  const p = n => String(n).padStart(2, "0");
+  return p(d.getMonth() + 1) + "/" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+
+function boardCanWrite() {
+  return !!currentUser && (currentUser.role === "admin" || currentUser.role === "member");
+}
+
+function boardIsMine(id) {
+  return !!currentUser && currentUser.id === id;
+}
+
+function boardPostHtml(p) {
+  const likes = Array.isArray(p.likes) ? p.likes : [];
+  const comments = Array.isArray(p.comments) ? p.comments : [];
+  const imgs = Array.isArray(p.images) ? p.images : [];
+  const canWrite = boardCanWrite();
+  const admin = isAdmin();
+  const mine = boardIsMine(p.author_id);
+  const liked = !!currentUser && likes.indexOf(currentUser.id) >= 0;
+  const isPinned = !!p.pinned;
+
+  const imgHtml = imgs.length
+    ? '<div class="post-imgs n' + Math.min(imgs.length, 4) + '">' + imgs.slice(0, 4).map(u =>
+        '<img src="' + boardEsc(u) + '" alt="첨부 사진" loading="lazy" data-act="zoom" data-src="' + boardEsc(u) + '">'
+      ).join("") + "</div>"
+    : "";
+
+  const openC = boardOpenComments.has(p.id);
+  let commentHtml = "";
+  if (openC) {
+    const rows = comments.map(c =>
+      '<div class="comment">' +
+        '<div class="c-avatar">' + boardEsc(boardInitial(c.author_name)) + '</div>' +
+        '<div class="c-main">' +
+          '<div class="c-name">' + boardEsc(c.author_name) + (c.author_role === "admin" ? " 👑" : "") +
+            '<span class="c-time">' + boardAgo(c.created_at) + '</span></div>' +
+          '<div class="c-text">' + boardEsc(c.content) + '</div>' +
+        '</div>' +
+        (canWrite && (boardIsMine(c.author_id) || admin)
+          ? '<button class="c-del" data-act="cdel" data-cid="' + c.id + '" title="삭제">✕</button>'
+          : "") +
+      '</div>'
+    ).join("");
+    commentHtml =
+      '<div class="comment-box">' +
+        (rows || '<div style="font-size:12px;color:var(--text-muted);padding:3px 0;">아직 댓글이 없어요.</div>') +
+        (canWrite
+          ? '<div class="comment-input-row">' +
+              '<input class="comment-input" data-post="' + p.id + '" maxlength="500" placeholder="댓글 달기...">' +
+              '<button class="btn btn-sm btn-primary" data-act="csend" data-id="' + p.id + '">등록</button>' +
+            '</div>'
+          : "") +
+      '</div>';
+  }
+
+  return '<article class="post' + (isPinned ? " pinned" : "") + '">' +
+    '<div class="post-head">' +
+      '<div class="avatar">' + boardEsc(boardInitial(p.author_name)) + '</div>' +
+      '<div class="post-who">' +
+        '<div class="post-name">' + boardEsc(p.author_name) +
+          (p.author_role === "admin" ? ' <span class="badge" style="background:#fef3c7;color:#92400e;">👑 운영진</span>' : "") +
+          (isPinned ? ' <span class="post-pin-badge">📌 공지</span>' : "") +
+        '</div>' +
+        '<div class="post-meta">' + boardAgo(p.created_at) + '</div>' +
+      '</div>' +
+    '</div>' +
+    (p.content ? '<div class="post-body">' + boardEsc(p.content) + '</div>' : "") +
+    imgHtml +
+    '<div class="post-actions">' +
+      '<button class="act-btn' + (liked ? " liked" : "") + '" data-act="like" data-id="' + p.id + '"' + (canWrite ? "" : " disabled") + '>' +
+        (liked ? "❤️" : "🤍") + ' 좋아요 ' + likes.length + '</button>' +
+      '<button class="act-btn" data-act="comments" data-id="' + p.id + '">💬 댓글 ' + comments.length + '</button>' +
+      (admin ? '<button class="act-btn" data-act="pin" data-id="' + p.id + '" data-pinned="' + (isPinned ? "1" : "0") + '">' + (isPinned ? "📌 고정 해제" : "📌 공지 고정") + '</button>' : "") +
+      (canWrite && (mine || admin) ? '<button class="act-btn" data-act="del" data-id="' + p.id + '">🗑️ 삭제</button>' : "") +
+    '</div>' +
+    commentHtml +
+  '</article>';
+}
+
+function boardRender() {
+  const feed = document.getElementById("boardFeed");
+  if (!feed) return;
+  const composer = document.getElementById("boardComposer");
+  if (composer) composer.style.display = boardCanWrite() ? "" : "none";
+  const myAv = document.getElementById("boardMyAvatar");
+  if (myAv) myAv.textContent = boardInitial(currentUser ? currentUser.name : "?");
+  if (!boardPosts.length) {
+    feed.innerHTML = '<div class="board-empty">아직 게시글이 없어요.<br>토농 이야기나 사진을 첫 번째로 남겨 보세요! 🏀</div>';
+    return;
+  }
+  feed.innerHTML = boardPosts.map(boardPostHtml).join("");
+}
+
+async function boardLoad() {
+  const feed = document.getElementById("boardFeed");
+  if (!feed) return;
+  if (!boardPosts.length) feed.innerHTML = '<div class="board-empty">게시판을 불러오는 중...</div>';
+  try {
+    const res = await sbRpc("ytb_board_list");
+    boardPosts = (res && Array.isArray(res.posts)) ? res.posts : [];
+    boardRender();
+  } catch (e) {
+    feed.innerHTML = '<div class="board-empty">게시판을 불러오지 못했어요.<br>' + boardEsc(e.message) + '</div>';
+  }
+}
+
+function boardRenderThumbs() {
+  const box = document.getElementById("boardThumbs");
+  if (!box) return;
+  box.innerHTML = boardDraftImages.map((it, i) =>
+    '<div class="thumb"><img src="' + it.dataUrl + '" alt="첨부 미리보기">' +
+      '<button class="thumb-x" data-thumb="' + i + '" title="빼기">✕</button></div>'
+  ).join("");
+  const hint = document.getElementById("boardHint");
+  if (hint) hint.textContent = boardDraftImages.length ? boardDraftImages.length + '/' + BOARD_MAX_IMAGES : '사진 최대 4장';
+}
+
+function boardCompress(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const max = 1280;
+      let w = img.width, h = img.height;
+      if (w > max || h > max) {
+        if (w >= h) { h = Math.round(h * max / w); w = max; }
+        else { w = Math.round(w * max / h); h = max; }
+      }
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("사진을 읽지 못했어요")); };
+    img.src = url;
+  });
+}
+
+async function boardUploadImage(dataUrl) {
+  const blob = await (await fetch(dataUrl)).blob();
+  const name = "posts/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
+  const res = await fetch(SB_URL + "/storage/v1/object/ytb-board/" + name, {
+    method: "POST",
+    headers: {
+      apikey: SB_KEY,
+      Authorization: "Bearer " + SB_KEY,
+      "Content-Type": "image/jpeg",
+      "x-upsert": "false"
+    },
+    body: blob
+  });
+  if (!res.ok) throw new Error("사진 업로드 실패 (" + res.status + ")");
+  return SB_URL + "/storage/v1/object/public/ytb-board/" + name;
+}
+
+function boardRemoveImage(url) {
+  try {
+    const marker = "/object/public/ytb-board/";
+    const idx = String(url).indexOf(marker);
+    if (idx < 0) return;
+    const name = String(url).slice(idx + marker.length).split("?")[0];
+    fetch(SB_URL + "/storage/v1/object/ytb-board/" + name, {
+      method: "DELETE",
+      headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY }
+    }).catch(() => {});
+  } catch (e) {}
+}
+
+async function boardSubmit() {
+  if (!boardCanWrite() || boardBusy) return;
+  const ta = document.getElementById("boardText");
+  const text = ta ? ta.value : "";
+  if (!text.trim() && !boardDraftImages.length) { showToast("내용이나 사진을 넣어 주세요"); return; }
+  const btn = document.getElementById("btnBoardPost");
+  const label = btn ? btn.textContent : "";
+  boardBusy = true;
+  if (btn) btn.disabled = true;
+  try {
+    const urls = [];
+    for (let i = 0; i < boardDraftImages.length; i++) {
+      if (btn) btn.textContent = "사진 올리는 중 " + (i + 1) + "/" + boardDraftImages.length;
+      urls.push(await boardUploadImage(boardDraftImages[i].dataUrl));
+    }
+    if (btn) btn.textContent = "게시하는 중...";
+    const res = await sbRpc("ytb_board_create_post", {
+      p_member_id: currentUser.id,
+      p_pin: currentUser.pin,
+      p_content: text,
+      p_images: urls
+    });
+    if (!res || !res.ok) throw new Error((res && res.error) || "게시에 실패했어요");
+    ta.value = "";
+    boardDraftImages = [];
+    boardRenderThumbs();
+    await boardLoad();
+    showToast("게시했어요 🏀");
+  } catch (e) {
+    showToast(e.message || "게시에 실패했어요");
+  } finally {
+    boardBusy = false;
+    if (btn) { btn.disabled = false; btn.textContent = label; }
+  }
+}
+
+async function boardToggleLike(postId) {
+  if (!boardCanWrite()) { showToast("로그인한 회원만 좋아요를 누를 수 있어요"); return; }
+  const post = boardPosts.find(p => p.id === postId);
+  if (!post) return;
+  try {
+    const res = await sbRpc("ytb_board_toggle_like", { p_member_id: currentUser.id, p_pin: currentUser.pin, p_post_id: postId });
+    if (!res || !res.ok) throw new Error((res && res.error) || "좋아요 실패");
+    post.likes = Array.isArray(res.likes) ? res.likes : [];
+    boardRender();
+  } catch (e) { showToast(e.message); }
+}
+
+async function boardTogglePin(postId, pinnedNow) {
+  if (!isAdmin()) return;
+  try {
+    const res = await sbRpc("ytb_board_pin_post", {
+      p_member_id: currentUser.id, p_pin: currentUser.pin, p_post_id: postId, p_pinned: !pinnedNow
+    });
+    if (!res || !res.ok) throw new Error((res && res.error) || "변경 실패");
+    const post = boardPosts.find(p => p.id === postId);
+    if (post) post.pinned = !pinnedNow;
+    boardSort();
+    boardRender();
+    showToast(!pinnedNow ? "공지로 고정했어요 📌" : "고정을 해제했어요");
+  } catch (e) { showToast(e.message); }
+}
+
+function boardSort() {
+  boardPosts.sort((a, b) => {
+    if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+    return new Date(b.created_at) - new Date(a.created_at);
+  });
+}
+
+async function boardDeletePost(postId) {
+  if (!currentUser) return;
+  if (!confirm("이 글을 삭제할까요? 댓글도 함께 삭제됩니다.")) return;
+  try {
+    const res = await sbRpc("ytb_board_delete_post", { p_member_id: currentUser.id, p_pin: currentUser.pin, p_post_id: postId });
+    if (!res || !res.ok) throw new Error((res && res.error) || "삭제 실패");
+    (res.images || []).forEach(boardRemoveImage);
+    boardPosts = boardPosts.filter(p => p.id !== postId);
+    boardRender();
+    showToast("삭제했어요");
+  } catch (e) { showToast(e.message); }
+}
+
+async function boardAddComment(postId, inputEl) {
+  if (!boardCanWrite()) return;
+  const content = inputEl ? inputEl.value : "";
+  if (!content.trim()) { showToast("댓글 내용을 입력해 주세요"); return; }
+  try {
+    const res = await sbRpc("ytb_board_add_comment", {
+      p_member_id: currentUser.id, p_pin: currentUser.pin, p_post_id: postId, p_content: content
+    });
+    if (!res || !res.ok) throw new Error((res && res.error) || "댓글 등록 실패");
+    boardOpenComments.add(postId);
+    await boardLoad();
+  } catch (e) { showToast(e.message); }
+}
+
+async function boardDeleteComment(commentId) {
+  if (!currentUser) return;
+  try {
+    const res = await sbRpc("ytb_board_delete_comment", { p_member_id: currentUser.id, p_pin: currentUser.pin, p_comment_id: commentId });
+    if (!res || !res.ok) throw new Error((res && res.error) || "삭제 실패");
+    await boardLoad();
+  } catch (e) { showToast(e.message); }
+}
+
+function boardLightbox(url, open) {
+  const box = document.getElementById("boardLightbox");
+  const img = document.getElementById("boardLightboxImg");
+  if (!box || !img) return;
+  if (open) { img.src = url; box.classList.add("open"); }
+  else { box.classList.remove("open"); img.removeAttribute("src"); }
+}
+
+(function boardWire() {
+  const feed = document.getElementById("boardFeed");
+  if (!feed) return;
+  feed.addEventListener("click", e => {
+    const thumbX = e.target.closest("[data-thumb]");
+    if (thumbX) { return; }
+    const t = e.target.closest("[data-act]");
+    if (!t) return;
+    const act = t.dataset.act;
+    const id = t.dataset.id;
+    if (act === "zoom") return boardLightbox(t.dataset.src, true);
+    if (act === "like") return boardToggleLike(id);
+    if (act === "comments") {
+      if (boardOpenComments.has(id)) boardOpenComments.delete(id);
+      else boardOpenComments.add(id);
+      return boardRender();
+    }
+    if (act === "pin") return boardTogglePin(id, t.dataset.pinned === "1");
+    if (act === "del") return boardDeletePost(id);
+    if (act === "cdel") return boardDeleteComment(t.dataset.cid);
+    if (act === "csend") {
+      const inp = document.querySelector('.comment-input[data-post="' + id + '"]');
+      return boardAddComment(id, inp);
+    }
+  });
+  feed.addEventListener("keydown", e => {
+    if (!e.target.classList || !e.target.classList.contains("comment-input")) return;
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      boardAddComment(e.target.dataset.post, e.target);
+    }
+  });
+  const thumbs = document.getElementById("boardThumbs");
+  if (thumbs) {
+    thumbs.addEventListener("click", e => {
+      const b = e.target.closest("[data-thumb]");
+      if (!b) return;
+      boardDraftImages.splice(Number(b.dataset.thumb), 1);
+      boardRenderThumbs();
+    });
+  }
+  const file = document.getElementById("boardFile");
+  if (file) {
+    file.addEventListener("change", async e => {
+      const files = Array.from(e.target.files || []);
+      e.target.value = "";
+      if (!files.length) return;
+      const room = BOARD_MAX_IMAGES - boardDraftImages.length;
+      if (room <= 0) { showToast("사진은 최대 " + BOARD_MAX_IMAGES + "장까지 올릴 수 있어요"); return; }
+      for (const f of files.slice(0, room)) {
+        try {
+          const d = await boardCompress(f);
+          boardDraftImages.push({ dataUrl: d, name: f.name });
+        } catch (err) { showToast("사진 처리 실패: " + err.message); }
+      }
+      boardRenderThumbs();
+    });
+  }
+  const btnPost = document.getElementById("btnBoardPost");
+  if (btnPost) btnPost.addEventListener("click", boardSubmit);
+  const btnRefresh = document.getElementById("btnBoardRefresh");
+  if (btnRefresh) btnRefresh.addEventListener("click", () => { boardLoad(); showToast("새로고침했어요"); });
+  const lb = document.getElementById("boardLightbox");
+  if (lb) lb.addEventListener("click", () => boardLightbox(null, false));
+})();
 
 (async function initApp() {
   await loadLoginList();
