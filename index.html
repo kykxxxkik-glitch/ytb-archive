@@ -74,9 +74,10 @@
 
   .court-header {
     position: relative;
-    background: var(--court);
-    color: #fff;
+    background: #ffffff;
+    color: #111827;
     padding: 18px 18px 14px;
+    border-bottom: 1px solid #e2e8f0;
     overflow: hidden;
   }
   .court-svg {
@@ -85,7 +86,7 @@
     top: -12px;
     width: 170px;
     height: 130px;
-    opacity: 0.22;
+    opacity: 0.45;
     pointer-events: none;
   }
   .header-top {
@@ -102,19 +103,21 @@
     letter-spacing: 0.3px;
     margin: 0;
     line-height: 1.15;
+    color: #111827;
   }
-  .brand-sub { font-size: 12px; color: rgba(255, 255, 255, 0.78); margin-top: 3px; }
+  .brand-sub { font-size: 12px; color: #64748b; margin-top: 3px; }
   .count-pill {
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
     border-radius: 14px;
     padding: 7px 12px;
     text-align: right;
     flex-shrink: 0;
+    color: #111827;
   }
   .count-num { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 700; line-height: 1.1; }
-  .count-num span { font-size: 12px; font-weight: 500; margin-left: 2px; }
-  .count-rec { font-size: 11px; color: #ffd5bd; margin-top: 2px; font-weight: 600; }
+  .count-num span { font-size: 12px; font-weight: 500; margin-left: 2px; color: #64748b; }
+  .count-rec { font-size: 11px; color: #ea580c; margin-top: 2px; font-weight: 600; }
 
   .nav-tabs {
     position: sticky;
@@ -684,8 +687,9 @@
     display: flex; align-items: center; justify-content: space-between;
     gap: 8px; flex-wrap: wrap;
     margin-top: 10px; padding-top: 10px;
-    border-top: 1px solid rgba(255,255,255,0.16);
+    border-top: 1px solid #e2e8f0;
     position: relative; z-index: 1; font-size: 12px;
+    color: #334155;
   }
   .user-pill { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
   .role-badge {
@@ -693,14 +697,14 @@
     font-size: 11px; font-weight: 700;
   }
   .role-admin { background: #f59e0b; color: #1c1917; }
-  .role-member { background: rgba(255,255,255,0.2); color: #fff; }
+  .role-member { background: #e2e8f0; color: #334155; }
   .hdr-actions { display: flex; gap: 6px; flex-wrap: wrap; }
   .hdr-btn {
-    background: rgba(255,255,255,0.15); color: #fff;
-    border: 1px solid rgba(255,255,255,0.25); border-radius: 8px;
+    background: #f1f5f9; color: #1e293b;
+    border: 1px solid #cbd5e1; border-radius: 8px;
     padding: 4px 9px; font-size: 11.5px; font-weight: 600; cursor: pointer;
   }
-  .hdr-btn:hover { background: rgba(255,255,255,0.25); }
+  .hdr-btn:hover { background: #e2e8f0; }
   .pin-modal {
     position: fixed; inset: 0; z-index: 9998;
     background: rgba(0,0,0,0.45);
@@ -770,10 +774,10 @@
 <div class="app-shell" id="appShell" style="display:none;">
   <header class="court-header">
     <svg class="court-svg" viewBox="0 0 180 130" fill="none">
-      <rect x="6" y="6" width="168" height="118" stroke="white" stroke-width="2.5" rx="4"/>
-      <circle cx="90" cy="65" r="24" stroke="white" stroke-width="2.5"/>
-      <path d="M6 25 H38 A40 40 0 0 1 38 105 H6" stroke="white" stroke-width="2.5"/>
-      <path d="M174 25 H142 A40 40 0 0 0 142 105 H174" stroke="white" stroke-width="2.5"/>
+      <rect x="6" y="6" width="168" height="118" stroke="#cbd5e1" stroke-width="2.5" rx="4"/>
+      <circle cx="90" cy="65" r="24" stroke="#cbd5e1" stroke-width="2.5"/>
+      <path d="M6 25 H38 A40 40 0 0 1 38 105 H6" stroke="#cbd5e1" stroke-width="2.5"/>
+      <path d="M174 25 H142 A40 40 0 0 0 142 105 H174" stroke="#cbd5e1" stroke-width="2.5"/>
     </svg>
     <div class="header-top">
       <div style="display:flex;align-items:center;gap:12px;">
