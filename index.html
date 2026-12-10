@@ -732,7 +732,7 @@
   .btn-xs.active-admin { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
   .btn-xs.danger { color: var(--danger); border-color: rgba(185,28,28,0.35); }
 
-  /* ===== 💬 게시판 (v40) ===== */
+  /* ===== 💬 게시판 (v41) ===== */
   .board-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 2px 10px; }
   .board-title { font-family: 'Do Hyeon', 'Pretendard', sans-serif; font-size: 20px; line-height: 1.2; }
   .board-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
@@ -806,6 +806,24 @@
   .c-time { font-size: 10.5px; color: var(--text-muted); font-weight: 500; margin-left: 5px; }
   .c-text { white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
   .c-del { border: none; background: none; color: var(--text-muted); font-size: 11px; cursor: pointer; padding: 2px 3px; flex-shrink: 0; }
+  .c-tool { border: none; background: none; color: var(--text-muted); font-size: 11px; cursor: pointer; padding: 2px 3px; flex-shrink: 0; opacity: 0.85; }
+  .c-tool:hover { opacity: 1; }
+  .c-edit { display: flex; gap: 5px; align-items: center; margin-top: 3px; }
+  .c-edit .comment-input { font-size: 12.5px; padding: 5px 8px; }
+  .c-edit-btn {
+    appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    font-family: inherit; font-size: 11.5px; font-weight: 700; padding: 5px 8px; border-radius: 8px; cursor: pointer; flex-shrink: 0;
+  }
+  .c-edit-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .post-edit { margin-top: 6px; }
+  .post-edit textarea {
+    width: 100%; box-sizing: border-box; border: 1px solid var(--border); background: var(--bg); color: var(--text);
+    border-radius: 10px; padding: 9px 11px; font-family: inherit; font-size: 14.5px; line-height: 1.55;
+    resize: vertical; min-height: 88px; outline: none;
+  }
+  .post-edit textarea:focus { border-color: var(--accent); }
+  .edit-thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  .post-edit-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
   .comment-input-row { display: flex; gap: 6px; margin-top: 7px; }
   .comment-input {
     flex: 1; min-width: 0; border: 1px solid var(--border); background: var(--bg); border-radius: 9px;
@@ -835,7 +853,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v40</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v41</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -883,7 +901,7 @@
       <div style="display:flex;align-items:center;gap:12px;">
         <img src="ytb-logo.jpg" alt="YTB 로고" style="width:48px;height:48px;border-radius:12px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         <div>
-          <h1 class="brand-title">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v40</span></h1>
+          <h1 class="brand-title">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v41</span></h1>
           <div class="brand-sub">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
@@ -3843,18 +3861,29 @@ document.getElementById("btnAdminPush").addEventListener("click", async () => {
 });
 
 /* ============================================================
-   💬 게시판 (v40) — 트위터/스레드 스타일 피드
+   💬 게시판 (v41) — 트위터/스레드 스타일 피드 + 글·댓글 수정(본인)
    ============================================================ */
 const BOARD_MAX_IMAGES = 4;
 let boardPosts = [];
 let boardOpenComments = new Set();
 let boardDraftImages = [];
 let boardBusy = false;
+// v41: 인라인 수정 상태 (글은 본인만, 댓글도 본인만)
+let boardEditPostId = null;
+let boardEditText = "";
+let boardEditImages = [];
+let boardEditCommentId = null;
+let boardEditCommentText = "";
 
 function boardReset() {
   boardPosts = [];
   boardOpenComments = new Set();
   boardDraftImages = [];
+  boardEditPostId = null;
+  boardEditText = "";
+  boardEditImages = [];
+  boardEditCommentId = null;
+  boardEditCommentText = "";
   const feed = document.getElementById("boardFeed");
   if (feed) feed.innerHTML = "";
   const ta = document.getElementById("boardText");
@@ -3897,9 +3926,11 @@ function boardPostHtml(p) {
   const imgs = Array.isArray(p.images) ? p.images : [];
   const canWrite = boardCanWrite();
   const admin = isAdmin();
-  const mine = boardIsMine(p.author_id);
+  const mine = canWrite && boardIsMine(p.author_id);
+  const editing = mine && boardEditPostId === p.id;
   const liked = !!currentUser && likes.indexOf(currentUser.id) >= 0;
   const isPinned = !!p.pinned;
+  const editedMark = p.updated_at ? ' · 수정 ' + boardAgo(p.updated_at) : '';
 
   const imgHtml = imgs.length
     ? '<div class="post-imgs n' + Math.min(imgs.length, 4) + '">' + imgs.slice(0, 4).map(u =>
@@ -3907,22 +3938,50 @@ function boardPostHtml(p) {
       ).join("") + "</div>"
     : "";
 
+  // v41: 본인 글 인라인 편집창
+  const editHtml =
+    '<div class="post-edit">' +
+      '<textarea data-act="edit-text" maxlength="4000" placeholder="내용을 수정해 주세요">' + boardEsc(boardEditText) + '</textarea>' +
+      (boardEditImages.length
+        ? '<div class="edit-thumbs">' + boardEditImages.map(u =>
+            '<div class="thumb"><img src="' + boardEsc(u) + '" alt="첨부 사진">' +
+              '<button class="thumb-x" data-act="edit-img-x" data-url="' + boardEsc(u) + '" title="빼기">✕</button></div>'
+          ).join("") + '</div>'
+        : "") +
+      '<div class="post-edit-actions">' +
+        '<button class="btn btn-sm" data-act="edit-cancel" data-id="' + p.id + '">취소</button>' +
+        '<button class="btn btn-sm btn-primary" data-act="edit-save" data-id="' + p.id + '">저장</button>' +
+      '</div>' +
+    '</div>';
+
   const openC = boardOpenComments.has(p.id);
   let commentHtml = "";
   if (openC) {
-    const rows = comments.map(c =>
-      '<div class="comment">' +
+    const rows = comments.map(c => {
+      const cMine = canWrite && boardIsMine(c.author_id);
+      const cEditing = cMine && boardEditCommentId === c.id;
+      const cTextHtml = cEditing
+        ? '<div class="c-edit">' +
+            '<input class="comment-input comment-edit-input" data-act="cedit-input" data-cid="' + c.id + '" maxlength="500" placeholder="댓글 수정" value="' + boardEsc(boardEditCommentText) + '">' +
+            '<button class="c-edit-btn primary" data-act="cedit-save" data-cid="' + c.id + '">저장</button>' +
+            '<button class="c-edit-btn" data-act="cedit-cancel" data-cid="' + c.id + '">취소</button>' +
+          '</div>'
+        : '<div class="c-text">' + boardEsc(c.content) + '</div>';
+      return '<div class="comment">' +
         '<div class="c-avatar">' + boardEsc(boardInitial(c.author_name)) + '</div>' +
         '<div class="c-main">' +
           '<div class="c-name">' + boardEsc(c.author_name) + (c.author_role === "admin" ? " 👑" : "") +
-            '<span class="c-time">' + boardAgo(c.created_at) + '</span></div>' +
-          '<div class="c-text">' + boardEsc(c.content) + '</div>' +
+            '<span class="c-time">' + boardAgo(c.created_at) + (c.updated_at ? ' · 수정' : '') + '</span></div>' +
+          cTextHtml +
         '</div>' +
+        (cMine && !cEditing
+          ? '<button class="c-tool" data-act="cedit" data-cid="' + c.id + '" title="댓글 수정">✏️</button>'
+          : "") +
         (canWrite && (boardIsMine(c.author_id) || admin)
           ? '<button class="c-del" data-act="cdel" data-cid="' + c.id + '" title="삭제">✕</button>'
           : "") +
-      '</div>'
-    ).join("");
+      '</div>';
+    }).join("");
     commentHtml =
       '<div class="comment-box">' +
         (rows || '<div style="font-size:12px;color:var(--text-muted);padding:3px 0;">아직 댓글이 없어요.</div>') +
@@ -3943,16 +4002,16 @@ function boardPostHtml(p) {
           (p.author_role === "admin" ? ' <span class="badge" style="background:#fef3c7;color:#92400e;">👑 운영진</span>' : "") +
           (isPinned ? ' <span class="post-pin-badge">📌 공지</span>' : "") +
         '</div>' +
-        '<div class="post-meta">' + boardAgo(p.created_at) + '</div>' +
+        '<div class="post-meta">' + boardAgo(p.created_at) + editedMark + '</div>' +
       '</div>' +
     '</div>' +
-    (p.content ? '<div class="post-body">' + boardEsc(p.content) + '</div>' : "") +
-    imgHtml +
+    (editing ? editHtml : ((p.content ? '<div class="post-body">' + boardEsc(p.content) + '</div>' : "") + imgHtml)) +
     '<div class="post-actions">' +
       '<button class="act-btn' + (liked ? " liked" : "") + '" data-act="like" data-id="' + p.id + '"' + (canWrite ? "" : " disabled") + '>' +
         (liked ? "❤️" : "🤍") + ' 좋아요 ' + likes.length + '</button>' +
       '<button class="act-btn" data-act="comments" data-id="' + p.id + '">💬 댓글 ' + comments.length + '</button>' +
       (admin ? '<button class="act-btn" data-act="pin" data-id="' + p.id + '" data-pinned="' + (isPinned ? "1" : "0") + '">' + (isPinned ? "📌 고정 해제" : "📌 공지 고정") + '</button>' : "") +
+      (mine && !editing ? '<button class="act-btn" data-act="edit" data-id="' + p.id + '">✏️ 수정</button>' : "") +
       (canWrite && (mine || admin) ? '<button class="act-btn" data-act="del" data-id="' + p.id + '">🗑️ 삭제</button>' : "") +
     '</div>' +
     commentHtml +
@@ -4135,6 +4194,119 @@ async function boardDeletePost(postId) {
   } catch (e) { showToast(e.message); }
 }
 
+/* ── v41: 글·댓글 수정 (작성자 본인만, 운영진도 타인 글 수정 불가) ── */
+function boardFindComment(cid) {
+  for (const p of boardPosts) {
+    const list = Array.isArray(p.comments) ? p.comments : [];
+    const c = list.find(x => x.id === cid);
+    if (c) return c;
+  }
+  return null;
+}
+
+function boardFocusEditTextarea(caret) {
+  const ta = document.querySelector('.post-edit textarea[data-act="edit-text"]');
+  if (!ta) return;
+  ta.focus();
+  const pos = caret == null ? ta.value.length : Math.min(caret, ta.value.length);
+  try { ta.setSelectionRange(pos, pos); } catch (e) {}
+}
+
+function boardStartEditPost(id) {
+  const p = boardPosts.find(x => x.id === id);
+  if (!p || !boardCanWrite() || !boardIsMine(p.author_id)) return;
+  boardEditCommentId = null;
+  boardEditCommentText = "";
+  boardEditPostId = id;
+  boardEditText = p.content || "";
+  boardEditImages = (Array.isArray(p.images) ? p.images : []).slice(0, BOARD_MAX_IMAGES);
+  boardRender();
+  boardFocusEditTextarea();
+}
+
+function boardCancelEditPost() {
+  boardEditPostId = null;
+  boardEditText = "";
+  boardEditImages = [];
+  boardRender();
+}
+
+function boardRemoveEditImage(url) {
+  const ta = document.querySelector('.post-edit textarea[data-act="edit-text"]');
+  const caret = ta ? ta.selectionStart : null;
+  boardEditImages = boardEditImages.filter(u => u !== url);
+  boardRender();
+  boardFocusEditTextarea(caret);
+}
+
+async function boardSaveEditPost(id) {
+  const p = boardPosts.find(x => x.id === id);
+  if (!p || !currentUser) return;
+  if (!boardIsMine(p.author_id)) { showToast("본인 글만 수정할 수 있습니다"); return; }
+  const text = boardEditText;
+  const imgs = boardEditImages.slice();
+  if (!text.trim() && !imgs.length) { showToast("내용이나 사진을 넣어 주세요"); return; }
+  const oldImgs = Array.isArray(p.images) ? p.images : [];
+  try {
+    const res = await sbRpc("ytb_board_update_post", {
+      p_member_id: currentUser.id,
+      p_pin: currentUser.pin,
+      p_post_id: id,
+      p_content: text,
+      p_images: imgs
+    });
+    if (!res || !res.ok) throw new Error((res && res.error) || "수정에 실패했어요");
+    // 편집에서 빼버린 사진은 Storage에서도 정리
+    oldImgs.filter(u => imgs.indexOf(u) < 0).forEach(boardRemoveImage);
+    boardEditPostId = null;
+    boardEditText = "";
+    boardEditImages = [];
+    await boardLoad();
+    showToast("수정했어요 ✏️");
+  } catch (e) { showToast(e.message || "수정에 실패했어요"); }
+}
+
+function boardStartEditComment(cid) {
+  const c = boardFindComment(cid);
+  if (!c || !boardCanWrite() || !boardIsMine(c.author_id)) return;
+  boardEditPostId = null;
+  boardEditText = "";
+  boardEditImages = [];
+  boardEditCommentId = cid;
+  boardEditCommentText = c.content || "";
+  boardOpenComments.add(c.post_id);
+  boardRender();
+  const inp = document.querySelector('.comment-edit-input[data-cid="' + cid + '"]');
+  if (inp) { inp.focus(); try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (e) {} }
+}
+
+function boardCancelEditComment() {
+  boardEditCommentId = null;
+  boardEditCommentText = "";
+  boardRender();
+}
+
+async function boardSaveEditComment(cid) {
+  const c = boardFindComment(cid);
+  if (!c || !currentUser) return;
+  if (!boardIsMine(c.author_id)) { showToast("본인 댓글만 수정할 수 있습니다"); return; }
+  const text = boardEditCommentText;
+  if (!text.trim()) { showToast("댓글 내용을 입력해 주세요"); return; }
+  try {
+    const res = await sbRpc("ytb_board_update_comment", {
+      p_member_id: currentUser.id,
+      p_pin: currentUser.pin,
+      p_comment_id: cid,
+      p_content: text
+    });
+    if (!res || !res.ok) throw new Error((res && res.error) || "수정 실패");
+    boardEditCommentId = null;
+    boardEditCommentText = "";
+    await boardLoad();
+    showToast("댓글을 수정했어요");
+  } catch (e) { showToast(e.message || "수정 실패"); }
+}
+
 async function boardAddComment(postId, inputEl) {
   if (!boardCanWrite()) return;
   const content = inputEl ? inputEl.value : "";
@@ -4186,17 +4358,37 @@ function boardLightbox(url, open) {
     if (act === "pin") return boardTogglePin(id, t.dataset.pinned === "1");
     if (act === "del") return boardDeletePost(id);
     if (act === "cdel") return boardDeleteComment(t.dataset.cid);
+    if (act === "edit") return boardStartEditPost(id);
+    if (act === "edit-save") return boardSaveEditPost(id);
+    if (act === "edit-cancel") return boardCancelEditPost();
+    if (act === "edit-img-x") return boardRemoveEditImage(t.dataset.url);
+    if (act === "cedit") return boardStartEditComment(t.dataset.cid);
+    if (act === "cedit-save") return boardSaveEditComment(t.dataset.cid);
+    if (act === "cedit-cancel") return boardCancelEditComment();
     if (act === "csend") {
       const inp = document.querySelector('.comment-input[data-post="' + id + '"]');
       return boardAddComment(id, inp);
     }
   });
   feed.addEventListener("keydown", e => {
-    if (!e.target.classList || !e.target.classList.contains("comment-input")) return;
+    const el = e.target;
+    if (!el || !el.classList) return;
+    if (el.classList.contains("comment-edit-input")) {
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); boardSaveEditComment(el.dataset.cid); }
+      else if (e.key === "Escape") { e.preventDefault(); boardCancelEditComment(); }
+      return;
+    }
+    if (!el.classList.contains("comment-input")) return;
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      boardAddComment(e.target.dataset.post, e.target);
+      boardAddComment(el.dataset.post, el);
     }
+  });
+  feed.addEventListener("input", e => {
+    const el = e.target;
+    if (!el || !el.dataset) return;
+    if (el.dataset.act === "edit-text") boardEditText = el.value;
+    else if (el.dataset.act === "cedit-input") boardEditCommentText = el.value;
   });
   const thumbs = document.getElementById("boardThumbs");
   if (thumbs) {
