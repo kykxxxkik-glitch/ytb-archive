@@ -861,7 +861,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v51</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v52</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -909,7 +909,7 @@
       <div style="display:flex;align-items:center;gap:10px;min-width:0;">
         <img src="ytb-logo.jpg" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         <div style="min-width:0;">
-          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v51</span></h1>
+          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v52</span></h1>
           <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
@@ -3397,14 +3397,74 @@ document.getElementById("btnBuildSummary").addEventListener("click", () => {
   document.getElementById("recSummaryPre").textContent = lines.join("\n");
 });
 
-document.getElementById("btnExportSheet").addEventListener("click", () => {
+async function findWeeklyChampPhotos(dateStr) {
+  const wkNum = getISOWeekNumber(dateStr);
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/ytb_board_list`, {
+      method: "POST",
+      headers: sbHeaders(),
+      body: JSON.stringify({})
+    });
+    const data = await res.json();
+    const posts = Array.isArray(data?.posts) ? data.posts : [];
+    const wkRe = new RegExp(`w\\s*${wkNum}(?:[^0-9]|$)`, "i");
+    const matched = posts.find(p => {
+      const txt = String(p.content || "");
+      const imgs = Array.isArray(p.images) ? p.images : [];
+      return imgs.length > 0 && wkRe.test(txt) && /우승팀/.test(txt);
+    });
+    if (!matched) return { wkNum, imgs: [] };
+    const loaded = [];
+    for (const url of matched.images.slice(0, 4)) {
+      const img = await new Promise((resolve) => {
+        const el = new Image();
+        el.crossOrigin = "anonymous";
+        el.onload = () => resolve(el);
+        el.onerror = () => resolve(null);
+        el.src = url + (url.includes("?") ? "&" : "?") + "t=" + Date.now();
+      });
+      if (img) loaded.push(img);
+    }
+    return { wkNum, imgs: loaded };
+  } catch (e) {
+    return { wkNum, imgs: [] };
+  }
+}
+
+document.getElementById("btnExportSheet").addEventListener("click", async () => {
+  showToast("1시트 기사 생성 중...");
   const { standings, champText, finalsText, gameLogs, pStats, coldCount } = buildArticleData();
-  const top3 = pStats.slice(0, 3);
+  const { wkNum, imgs: champImgs } = await findWeeklyChampPhotos(currentRecDate);
+
+  // Compute photo block height if found
   const W = 1080;
+  const contentW = W - 96;
+  let photoSectionH = 0;
+  const photoLayouts = [];
+  if (champImgs.length === 1) {
+    const im = champImgs[0];
+    const ratio = im.naturalHeight / Math.max(1, im.naturalWidth);
+    const drawH = Math.min(540, Math.max(240, Math.round(contentW * ratio)));
+    photoLayouts.push({ img: im, x: 48, yOff: 56, w: contentW, h: drawH });
+    photoSectionH = 56 + drawH + 34;
+  } else if (champImgs.length >= 2) {
+    const gap = 14;
+    const cellW = Math.floor((contentW - gap) / 2);
+    const cellH = 300;
+    const rows = Math.ceil(champImgs.length / 2);
+    champImgs.forEach((im, i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      photoLayouts.push({ img: im, x: 48 + col * (cellW + gap), yOff: 56 + row * (cellH + gap), w: cellW, h: cellH, cover: true });
+    });
+    photoSectionH = 56 + rows * cellH + (rows - 1) * gap + 34;
+  }
+
+  const top3 = pStats.slice(0, 3);
   const rowH = 44;
   const gameRows = Math.max(1, gameLogs.length);
   const statRows = Math.max(1, top3.length);
-  const H = 820 + standings.length * 46 + gameRows * 40 + statRows * rowH;
+  const H = 820 + photoSectionH + standings.length * 46 + gameRows * 40 + statRows * rowH;
 
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -3443,8 +3503,42 @@ document.getElementById("btnExportSheet").addEventListener("click", () => {
     ctx.fillText(finalsText + (coldCount ? ` · 콜드 ${coldCount}회` : ""), 76, 306);
   }
 
-  // Standings Section
   let y = 372;
+
+  // Weekly Champion Photo Section (from Board [W? 우승팀 사진])
+  if (photoLayouts.length > 0) {
+    ctx.fillStyle = "#1c1917";
+    ctx.font = "bold 28px Pretendard, sans-serif";
+    ctx.fillText(`W${wkNum} 우승팀 사진`, 48, y);
+    ctx.fillStyle = "#1c1917";
+    ctx.fillRect(48, y + 18, W - 96, 3);
+    photoLayouts.forEach(p => {
+      const py = y + p.yOff;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(p.x, py, p.w, p.h, 10);
+      ctx.clip();
+      if (p.cover) {
+        const sr = p.img.naturalWidth / Math.max(1, p.img.naturalHeight);
+        const dr = p.w / p.h;
+        let sx = 0, sy = 0, sw = p.img.naturalWidth, sh = p.img.naturalHeight;
+        if (sr > dr) {
+          sw = sh * dr;
+          sx = (p.img.naturalWidth - sw) / 2;
+        } else {
+          sh = sw / dr;
+          sy = (p.img.naturalHeight - sh) / 2;
+        }
+        ctx.drawImage(p.img, sx, sy, sw, sh, p.x, py, p.w, p.h);
+      } else {
+        ctx.drawImage(p.img, p.x, py, p.w, p.h);
+      }
+      ctx.restore();
+    });
+    y += photoSectionH;
+  }
+
+  // Standings Section
   ctx.fillStyle = "#1c1917";
   ctx.font = "bold 28px Pretendard, sans-serif";
   ctx.fillText("팀 순위", 48, y);
