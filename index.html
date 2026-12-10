@@ -74,10 +74,20 @@
 
   .court-header {
     position: relative;
-    background: var(--court);
+    background: #0f131a url('ytb-logo.jpg') no-repeat right 10px center / auto 140%;
     color: #fff;
     padding: 18px 18px 14px;
     overflow: hidden;
+  }
+  .court-header::before {
+    content: "";
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, rgba(15,19,26,0.96) 0%, rgba(15,19,26,0.85) 50%, rgba(15,19,26,0.55) 100%);
+    z-index: 0;
+  }
+  .court-header > * {
+    position: relative;
+    z-index: 1;
   }
   .court-svg {
     position: absolute;
@@ -85,8 +95,9 @@
     top: -12px;
     width: 170px;
     height: 130px;
-    opacity: 0.22;
+    opacity: 0.15;
     pointer-events: none;
+    z-index: 1;
   }
   .header-top {
     display: flex;
@@ -634,32 +645,33 @@
   /* Login & Auth UI */
   #loginOverlay {
     position: fixed; inset: 0; z-index: 9999;
-    background: #0f1115 url('ytb-logo.jpg') no-repeat center center / cover;
+    background: #0b0d11 url('ytb-logo.jpg') no-repeat center center / contain;
+    background-color: #0b0d11;
     display: flex; align-items: center; justify-content: center;
     padding: 20px;
   }
   #loginOverlay::before {
     content: "";
     position: absolute; inset: 0;
-    background: radial-gradient(circle at center, rgba(10,12,16,0.65) 0%, rgba(10,12,16,0.88) 100%);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+    background: radial-gradient(circle at center, rgba(11,13,17,0.45) 0%, rgba(11,13,17,0.85) 100%);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
     z-index: 1;
   }
   .login-card {
     position: relative; z-index: 2;
     width: 100%; max-width: 380px;
-    background: rgba(255, 255, 255, 0.94); border: 1px solid rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.94); border: 1px solid rgba(255, 255, 255, 0.35);
     border-radius: 20px; padding: 26px 22px;
-    box-shadow: 0 20px 45px rgba(0,0,0,0.45);
+    box-shadow: 0 20px 45px rgba(0,0,0,0.55);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
   }
   @media (prefers-color-scheme: dark) {
     .login-card {
-      background: rgba(26, 30, 38, 0.92);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      box-shadow: 0 20px 45px rgba(0,0,0,0.6);
+      background: rgba(26, 30, 38, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 45px rgba(0,0,0,0.7);
     }
   }
   .login-logo {
@@ -775,9 +787,12 @@
       <path d="M174 25 H142 A40 40 0 0 0 142 105 H174" stroke="white" stroke-width="2.5"/>
     </svg>
     <div class="header-top">
-      <div>
-        <h1 class="brand-title">YTB 🏀 아카이브</h1>
-        <div class="brand-sub">2027 멤버 37명 · 실력/포지션/연령 균형 · 경기 기록</div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <img src="ytb-logo.jpg" alt="YTB 로고" style="width:48px;height:48px;border-radius:12px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
+        <div>
+          <h1 class="brand-title">YTB 🏀 아카이브</h1>
+          <div class="brand-sub">YOUNGTONG BROS 농구 동호회</div>
+        </div>
       </div>
       <div class="count-pill">
         <div class="count-num" id="hdrCount">0<span>명</span></div>
