@@ -3501,7 +3501,7 @@ document.getElementById("btnCloseAttendKakao").addEventListener("click", () => {
 });
 document.getElementById("btnCopyAttendKakao").addEventListener("click", () => {
   const members = getAllMembers();
-  const active = members.filter(m => m.memberGroup === "active");
+  const active = members.filter(m => m.group === "active");
   const attList = members.filter(m => m.att).sort((a, b) => a.name.localeCompare(b.name, "ko"));
   const absList = active.filter(m => !m.att).sort((a, b) => a.name.localeCompare(b.name, "ko"));
   const dt = new Date(currentRecDate + "T00:00:00+09:00");
