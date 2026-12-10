@@ -861,7 +861,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v52</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v53</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -909,7 +909,7 @@
       <div style="display:flex;align-items:center;gap:10px;min-width:0;">
         <img src="ytb-logo.jpg" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         <div style="min-width:0;">
-          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v52</span></h1>
+          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v53</span></h1>
           <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
@@ -3399,6 +3399,9 @@ document.getElementById("btnBuildSummary").addEventListener("click", () => {
 
 async function findWeeklyChampPhotos(dateStr) {
   const wkNum = getISOWeekNumber(dateStr);
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const mPat = m < 10 ? `0?${m}` : `${m}`;
+  const dPat = d < 10 ? `0?${d}` : `${d}`;
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/ytb_board_list`, {
       method: "POST",
@@ -3407,11 +3410,12 @@ async function findWeeklyChampPhotos(dateStr) {
     });
     const data = await res.json();
     const posts = Array.isArray(data?.posts) ? data.posts : [];
-    const wkRe = new RegExp(`w\\s*${wkNum}(?:[^0-9]|$)`, "i");
+    const wkRe = new RegExp(`(?:^|[^a-zA-Z0-9])w\\s*${wkNum}(?:[^0-9]|$)`, "i");
+    const dateRe = new RegExp(`(?:^|[^0-9])(?:${y}[-./])?${mPat}\\s*[/.월-]\\s*${dPat}(?:\\s*일)?(?:[^0-9]|$)`);
     const matched = posts.find(p => {
       const txt = String(p.content || "");
       const imgs = Array.isArray(p.images) ? p.images : [];
-      return imgs.length > 0 && wkRe.test(txt) && /우승팀/.test(txt);
+      return imgs.length > 0 && /우승팀/.test(txt) && (wkRe.test(txt) || dateRe.test(txt));
     });
     if (!matched) return { wkNum, imgs: [] };
     const loaded = [];
