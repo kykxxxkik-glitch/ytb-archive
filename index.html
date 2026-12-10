@@ -108,15 +108,18 @@
   .count-pill {
     background: rgba(255, 255, 255, 0.16);
     border: 1px solid rgba(255, 255, 255, 0.28);
-    border-radius: 14px;
-    padding: 7px 12px;
+    border-radius: 12px;
+    padding: 6px 10px;
     text-align: right;
     flex-shrink: 0;
     color: #ffffff;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    line-height: 1.45;
   }
-  .count-num { font-family: 'JetBrains Mono', monospace; font-size: 20px; font-weight: 700; line-height: 1.1; }
-  .count-num span { font-size: 12px; font-weight: 500; margin-left: 2px; color: rgba(255, 255, 255, 0.85); }
-  .count-rec { font-size: 11px; color: #fde68a; margin-top: 2px; font-weight: 600; }
+  .wk-row { white-space: nowrap; color: rgba(255, 255, 255, 0.9); }
+  .wk-row strong { color: #fde68a; font-weight: 800; }
+  .wk-row span { font-size: 10px; color: rgba(255, 255, 255, 0.78); }
 
   .nav-tabs {
     position: sticky;
@@ -853,7 +856,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v43</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v44</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -901,13 +904,13 @@
       <div style="display:flex;align-items:center;gap:12px;">
         <img src="ytb-logo.jpg" alt="YTB 로고" style="width:48px;height:48px;border-radius:12px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         <div>
-          <h1 class="brand-title">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v43</span></h1>
+          <h1 class="brand-title">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v44</span></h1>
           <div class="brand-sub">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
-      <div class="count-pill">
-        <div class="count-num" id="hdrCount">0<span>명</span></div>
-        <div class="count-rec" id="hdrRec">출석 체크 대기</div>
+      <div class="count-pill" id="hdrWeekendPill" title="실시간 토/일 출석률">
+        <div class="wk-row" id="hdrSatRow">&nbsp;</div>
+        <div class="wk-row" id="hdrSunRow">&nbsp;</div>
       </div>
     </div>
     <div class="user-bar">
@@ -1566,19 +1569,68 @@ function showToast(msg) {
   window._toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
 }
 
+function getWeekendHeaderTargets(nowInput) {
+  const base = nowInput ? new Date(nowInput) : new Date();
+  const kst = new Date(base.toLocaleString("en-US", { timeZone: "Asia/Seoul" }));
+  const day = kst.getDay();
+  const hour = kst.getHours();
+  let satOffset = 0;
+  let sunOffset = 0;
+  let showSat = true;
+  if (day === 0) {
+    if (hour >= 12) {
+      satOffset = 6;
+      sunOffset = 7;
+      showSat = true;
+    } else {
+      satOffset = -1;
+      sunOffset = 0;
+      showSat = false;
+    }
+  } else if (day === 6) {
+    satOffset = 0;
+    sunOffset = 1;
+    showSat = hour < 9;
+  } else {
+    satOffset = 6 - day;
+    sunOffset = 7 - day;
+    showSat = true;
+  }
+  const makeDate = (offset) => {
+    const d = new Date(kst.getFullYear(), kst.getMonth(), kst.getDate() + offset);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return { iso: `${y}-${m}-${dd}`, label: `${d.getMonth() + 1}/${d.getDate()}` };
+  };
+  return { sat: makeDate(satOffset), sun: makeDate(sunOffset), showSat };
+}
+
 function renderHeaderAndSummary() {
   const all = getAllMembers();
-  const checked = all.filter(m => m.att);
-  const n = checked.length;
-  document.getElementById("hdrCount").innerHTML = `${n}<span>명</span>`;
-  let recText = "출석 체크 대기";
-  if (n > 0) {
-    if (n < 18) recText = "2팀 추천";
-    else if (n <= 21) recText = "2팀 / 3팀 선택";
-    else recText = "3팀 추천";
+  const activeMembers = all.filter(m => m.group === "active");
+  const activeCount = activeMembers.length;
+  const activeIds = new Set(activeMembers.map(m => m.id));
+
+  const formatWeekendRow = (dayKo, info) => {
+    const rec = loadRecord(info.iso);
+    const attIds = Array.isArray(rec?.attIds) ? rec.attIds : [];
+    const activeAtt = attIds.filter(id => activeIds.has(id)).length;
+    const guestAtt = Math.max(0, attIds.length - activeAtt);
+    const pct = activeCount > 0 ? Math.round((activeAtt / activeCount) * 100) : 0;
+    const gTxt = guestAtt > 0 ? `+${guestAtt}` : "";
+    return `${dayKo} ${info.label} · <strong>${pct}%</strong> <span>(${activeAtt}/${activeCount}${gTxt})</span>`;
+  };
+
+  const { sat, sun, showSat } = getWeekendHeaderTargets();
+  const satEl = document.getElementById("hdrSatRow");
+  const sunEl = document.getElementById("hdrSunRow");
+  if (satEl) satEl.innerHTML = showSat ? formatWeekendRow("토", sat) : "&nbsp;";
+  if (sunEl) sunEl.innerHTML = formatWeekendRow("일", sun);
+
+  if (!window._hdrWeekendTimer) {
+    window._hdrWeekendTimer = setInterval(renderHeaderAndSummary, 30000);
   }
-  document.getElementById("hdrRec").textContent = recText;
-  const activeCount = all.filter(m => m.group === "active").length;
   const allChip = document.querySelector('#ageFilters .filter-chip[data-age="all"]');
   if (allChip) allChip.textContent = `전체 (${activeCount})`;
   const brandSub = document.querySelector(".brand-sub");
