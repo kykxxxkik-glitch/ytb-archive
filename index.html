@@ -784,7 +784,7 @@
   .post-imgs.n2 { grid-template-columns: 1fr 1fr; }
   .post-imgs.n3, .post-imgs.n4 { grid-template-columns: 1fr 1fr; }
   .post-imgs img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; background: var(--surface-2); aspect-ratio: 1 / 1; }
-  .post-imgs.n1 img { aspect-ratio: auto; max-height: 460px; object-fit: contain; background: #000; }
+  .post-imgs.n1 img { width: auto; max-width: 100%; height: auto; max-height: 460px; margin: 0 auto; object-fit: contain; background: transparent; aspect-ratio: auto; }
   .post-imgs.n3 img:first-child { grid-row: span 2; }
   .post-actions { display: flex; align-items: center; gap: 5px; margin-top: 9px; flex-wrap: wrap; }
   .act-btn {
