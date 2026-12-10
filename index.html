@@ -822,8 +822,11 @@
 
       <div id="attendKakaoBox" style="display:none;margin:10px 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#f8fafc;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-          <strong style="font-size:13px;">📋 카톡용 출석 현황 (자동 복사됨)</strong>
-          <button class="btn btn-sm" id="btnCloseAttendKakao">닫기</button>
+          <strong style="font-size:13px;">📋 카톡용 출석 현황</strong>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-sm btn-primary" id="btnCopyAttendKakaoBox">📋 복사</button>
+            <button class="btn btn-sm" id="btnCloseAttendKakao">닫기</button>
+          </div>
         </div>
         <pre id="attendKakaoPreview" style="margin:0;white-space:pre-wrap;font-size:12px;line-height:1.5;color:#1e293b;font-family:inherit;"></pre>
       </div>
@@ -3498,6 +3501,10 @@ function copyText(txt, okMsg) {
 }
 document.getElementById("btnCloseAttendKakao").addEventListener("click", () => {
   document.getElementById("attendKakaoBox").style.display = "none";
+});
+document.getElementById("btnCopyAttendKakaoBox").addEventListener("click", () => {
+  const txt = document.getElementById("attendKakaoPreview").textContent || "";
+  if (txt) copyText(txt, "카톡용 출석 현황이 복사됐어요!");
 });
 document.getElementById("btnCopyAttendKakao").addEventListener("click", () => {
   const members = getAllMembers();
