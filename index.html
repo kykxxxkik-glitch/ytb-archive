@@ -817,7 +817,6 @@
         <button class="btn btn-primary" id="btnGoTeams">팀 짜기 →</button>
         <button class="btn btn-ghost-danger" id="btnAskReset">출석·기록 전체 초기화</button>
         <button class="btn" id="btnRestoreFull" style="padding:8px 11px;" disabled>↩️ 복원</button>
-        <button class="btn" id="btnAdminPush" style="padding:8px 11px;">🔔 운영진 알림</button>
       </div>
 
       <div id="attendKakaoBox" style="display:none;margin:10px 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#f8fafc;">
@@ -1082,6 +1081,19 @@
 
     <!-- TAB 5: 멤버 설정 -->
     <section id="tab-members" class="panel">
+      <div class="rec-card" id="adminPushCard" style="margin-bottom:12px;">
+        <div class="rec-card-title">
+          <span>🔔 운영진 실시간 출석 알림</span>
+          <span class="badge" id="adminPushStatusBadge">꺼짐</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div style="font-size:12px;color:var(--text-muted);line-height:1.45;" id="adminPushDesc">
+            켜 두면 회원이 출석을 누르거나 취소할 때마다 이 기기로 푸시 알림이 와요. 다시 누르면 해제돼요.
+          </div>
+          <button class="btn btn-primary" id="btnAdminPush" style="padding:8px 14px;">🔔 알림 켜기</button>
+        </div>
+      </div>
+
       <div class="rec-card" style="margin-bottom:12px;">
         <div class="rec-card-title"><span>➕ 새 멤버 수동 추가</span></div>
         <div style="display:grid;grid-template-columns:1fr 70px;gap:6px;margin-bottom:6px;">
@@ -3288,7 +3300,7 @@ function applyRoleUI() {
 
   // Hide/show admin-only controls
   const adminSelectors = [
-    "#btnAskReset", "#btnRestoreFull", "#btnAdminPush", "#btnSaveTodayAttend", ".guest-box",
+    "#btnAskReset", "#btnRestoreFull", "#adminPushCard", "#btnAdminPush", "#btnSaveTodayAttend", ".guest-box",
     "#btnGenerate", "#teamCountToggle", "#swapHint",
     "#btnSaveRecord", "#btnAskResetRec", "#btnRestoreRec", "#btnToggleLockRec", "#roundToggle",
     '[data-tab="members"]'
@@ -3301,6 +3313,7 @@ function applyRoleUI() {
   document.querySelectorAll("details.past-details").forEach(el => {
     if (el.textContent.includes("카톡 명단")) el.style.display = admin ? "" : "none";
   });
+  if (admin && typeof syncAdminPushUI === "function") syncAdminPushUI();
 
   // Member self-attendance card
   const myCard = document.getElementById("myAttCard");
@@ -3524,6 +3537,48 @@ document.getElementById("btnCopyAttendKakao").addEventListener("click", () => {
   document.getElementById("attendKakaoBox").style.display = "block";
   copyText(txt, "카톡용 출석 현황(링크 포함)이 복사됐어요!");
 });
+async function syncAdminPushUI() {
+  const btn = document.getElementById("btnAdminPush");
+  const badge = document.getElementById("adminPushStatusBadge");
+  if (!btn || !badge || !isAdmin()) return;
+  let active = localStorage.getItem("ytb_admin_push_enabled") === "1";
+  try {
+    if ("serviceWorker" in navigator && "PushManager" in window && Notification.permission === "granted") {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub && active) {
+        const json = sub.toJSON();
+        sbRpc("ytb_save_push_sub", {
+          p_member_id: currentUser.id,
+          p_pin: currentUser.pin,
+          p_endpoint: json.endpoint,
+          p_p256dh: (json.keys && json.keys.p256dh) || "",
+          p_auth: (json.keys && json.keys.auth) || ""
+        }).catch(() => {});
+      } else if (!sub) {
+        active = false;
+        localStorage.removeItem("ytb_admin_push_enabled");
+      }
+    } else if (Notification.permission !== "granted") {
+      active = false;
+      localStorage.removeItem("ytb_admin_push_enabled");
+    }
+  } catch (_) {}
+  if (active) {
+    badge.textContent = "켜짐 (고정)";
+    badge.style.background = "#dcfce7";
+    badge.style.color = "#166534";
+    btn.textContent = "🔔 알림 켜짐 (누르면 해제)";
+    btn.classList.remove("btn-primary");
+  } else {
+    badge.textContent = "꺼짐";
+    badge.style.background = "";
+    badge.style.color = "";
+    btn.textContent = "🔔 알림 켜기";
+    btn.classList.add("btn-primary");
+  }
+}
+
 document.getElementById("btnAdminPush").addEventListener("click", async () => {
   if (!isAdmin()) { showToast("운영진만 구독할 수 있어요"); return; }
   if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
@@ -3531,13 +3586,29 @@ document.getElementById("btnAdminPush").addEventListener("click", async () => {
     return;
   }
   try {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    const isCurrentlyOn = localStorage.getItem("ytb_admin_push_enabled") === "1" && !!sub;
+    if (isCurrentlyOn) {
+      const ep = sub.endpoint;
+      await sub.unsubscribe().catch(() => {});
+      await fetch("/api/notify-admins", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "unsubscribe", endpoint: ep })
+      }).catch(() => {});
+      localStorage.removeItem("ytb_admin_push_enabled");
+      await syncAdminPushUI();
+      showToast("운영진 출석 알림이 해제됐어요");
+      return;
+    }
+
     const perm = await Notification.requestPermission();
     if (perm !== "granted") {
       showToast("알림 권한이 허용되지 않았어요");
       return;
     }
-    const reg = await navigator.serviceWorker.ready;
-    let sub = await reg.pushManager.getSubscription();
+    sub = await reg.pushManager.getSubscription();
     if (!sub) {
       sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
@@ -3553,8 +3624,9 @@ document.getElementById("btnAdminPush").addEventListener("click", async () => {
       p_auth: (json.keys && json.keys.auth) || ""
     });
     if (res && res.ok) {
-      document.getElementById("btnAdminPush").textContent = "🔔 알림 켜짐";
-      showToast("운영진 실시간 출석 알림이 켜졌어요!");
+      localStorage.setItem("ytb_admin_push_enabled", "1");
+      await syncAdminPushUI();
+      showToast("운영진 실시간 출석 알림이 켜졌어요! (해제 전까지 유지)");
     } else {
       showToast((res && res.error) || "알림 구독 저장 실패");
     }

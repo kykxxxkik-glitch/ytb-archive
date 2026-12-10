@@ -19,7 +19,16 @@ module.exports = async function handler(req, res) {
 
   webpush.setVapidDetails('mailto:kykxxxkik@gmail.com', pubKey, privKey);
 
-  const { actorName, targetName, date, action } = req.body || {};
+  const { actorName, targetName, date, action, endpoint } = req.body || {};
+  if (action === 'unsubscribe' && endpoint) {
+    await fetch(`${SB_URL}/rest/v1/rpc/ytb_prune_push_sub`, {
+      method: 'POST',
+      headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_secret: sec, p_endpoint: endpoint })
+    }).catch(() => {});
+    res.status(200).json({ ok: true, unsubscribed: true });
+    return;
+  }
   let title = 'YTB 🏀 출석 알림';
   let body = `${date || ''} 출석 현황이 변경됐어요.`;
   if (action === 'attend') {
