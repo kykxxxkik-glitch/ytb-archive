@@ -634,15 +634,33 @@
   /* Login & Auth UI */
   #loginOverlay {
     position: fixed; inset: 0; z-index: 9999;
-    background: var(--bg);
+    background: #0f1115 url('ytb-logo.jpg') no-repeat center center / cover;
     display: flex; align-items: center; justify-content: center;
     padding: 20px;
   }
+  #loginOverlay::before {
+    content: "";
+    position: absolute; inset: 0;
+    background: radial-gradient(circle at center, rgba(10,12,16,0.65) 0%, rgba(10,12,16,0.88) 100%);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 1;
+  }
   .login-card {
+    position: relative; z-index: 2;
     width: 100%; max-width: 380px;
-    background: var(--surface); border: 1px solid var(--border);
-    border-radius: 18px; padding: 24px 20px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+    background: rgba(255, 255, 255, 0.94); border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 20px; padding: 26px 22px;
+    box-shadow: 0 20px 45px rgba(0,0,0,0.45);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  @media (prefers-color-scheme: dark) {
+    .login-card {
+      background: rgba(26, 30, 38, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 20px 45px rgba(0,0,0,0.6);
+    }
   }
   .login-logo {
     font-family: 'Do Hyeon', 'Pretendard', sans-serif;
@@ -709,8 +727,11 @@
 <body>
 <div id="loginOverlay">
   <div class="login-card">
-    <h2 class="login-logo">YTB 🏀 아카이브</h2>
-    <div class="login-sub">멤버 로그인 후 출석·팀 편성·경기 기록을 확인할 수 있어요.</div>
+    <div style="text-align:center;margin-bottom:14px;">
+      <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
+    </div>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브</h2>
+    <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
       <select id="loginMemberSelect" class="login-select">
