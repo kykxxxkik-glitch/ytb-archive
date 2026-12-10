@@ -74,20 +74,10 @@
 
   .court-header {
     position: relative;
-    background: #0f131a url('ytb-logo.jpg') no-repeat right 10px center / auto 140%;
+    background: #0f131a;
     color: #fff;
     padding: 18px 18px 14px;
     overflow: hidden;
-  }
-  .court-header::before {
-    content: "";
-    position: absolute; inset: 0;
-    background: linear-gradient(90deg, rgba(15,19,26,0.96) 0%, rgba(15,19,26,0.85) 50%, rgba(15,19,26,0.55) 100%);
-    z-index: 0;
-  }
-  .court-header > * {
-    position: relative;
-    z-index: 1;
   }
   .court-svg {
     position: absolute;
@@ -95,9 +85,8 @@
     top: -12px;
     width: 170px;
     height: 130px;
-    opacity: 0.15;
+    opacity: 0.22;
     pointer-events: none;
-    z-index: 1;
   }
   .header-top {
     display: flex;
