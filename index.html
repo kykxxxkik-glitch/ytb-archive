@@ -861,7 +861,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v50</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v51</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -909,7 +909,7 @@
       <div style="display:flex;align-items:center;gap:10px;min-width:0;">
         <img src="ytb-logo.jpg" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         <div style="min-width:0;">
-          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v50</span></h1>
+          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v51</span></h1>
           <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
@@ -949,7 +949,10 @@
           <div class="board-title">💬 게시판</div>
           <div class="board-sub">토농 이야기 · 사진 · 공지</div>
         </div>
-        <button class="btn btn-sm" id="btnBoardRefresh">🔄 새로고침</button>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button class="btn btn-sm" id="btnBoardPush" style="display:none;" title="게시판에 새 글이 올라오면 알림을 받아요.">🔔 알림 받기</button>
+          <button class="btn btn-sm" id="btnBoardRefresh">🔄 새로고침</button>
+        </div>
       </div>
 
       <div class="composer" id="boardComposer" style="display:none;">
@@ -3574,7 +3577,7 @@ function applyRoleUI() {
     });
   });
   const viewerHiddenSelectors = [
-    "#btnOpenPinModal", "#myAttCard", "#btnCopyAttendKakao", "#btnGoTeams", "#btnCopyKakao", "#btnExportSheet"
+    "#btnOpenPinModal", "#myAttCard", "#btnCopyAttendKakao", "#btnGoTeams", "#btnCopyKakao", "#btnExportSheet", "#btnBoardPush"
   ];
   viewerHiddenSelectors.forEach(sel => {
     document.querySelectorAll(sel).forEach(el => {
@@ -3585,6 +3588,7 @@ function applyRoleUI() {
     if (el.textContent.includes("카톡 명단")) el.style.display = admin ? "" : "none";
   });
   if (admin && typeof syncAdminPushUI === "function") syncAdminPushUI();
+  if (typeof syncBoardPushUI === "function") syncBoardPushUI();
 
   // Member self-attendance card
   const myCard = document.getElementById("myAttCard");
@@ -3890,8 +3894,10 @@ document.getElementById("btnAdminPush").addEventListener("click", async () => {
         body: JSON.stringify({ action: "unsubscribe", endpoint: ep })
       }).catch(() => {});
       localStorage.removeItem("ytb_admin_push_enabled");
+      localStorage.removeItem("ytb_board_push_enabled");
       await syncAdminPushUI();
-      showToast("운영진 출석 알림이 해제됐어요");
+      if (typeof syncBoardPushUI === "function") await syncBoardPushUI();
+      showToast("알림이 해제됐어요 (게시판 새 글 알림도 함께 꺼짐)");
       return;
     }
 
@@ -3917,13 +3923,127 @@ document.getElementById("btnAdminPush").addEventListener("click", async () => {
     });
     if (res && res.ok) {
       localStorage.setItem("ytb_admin_push_enabled", "1");
+      localStorage.setItem("ytb_board_push_enabled", "1");
       await syncAdminPushUI();
-      showToast("운영진 실시간 출석 알림이 켜졌어요! (해제 전까지 유지)");
+      if (typeof syncBoardPushUI === "function") await syncBoardPushUI();
+      showToast("출석·게시판 알림이 켜졌어요! (해제 전까지 유지)");
     } else {
       showToast((res && res.error) || "알림 구독 저장 실패");
     }
   } catch (e) {
     showToast("알림 설정 실패: " + e.message);
+  }
+});
+
+/* ============================================================
+   🔔 게시판 새 글 전체 알림 (v51) — 회원·운영진 공통
+   기기 하나에 푸시 구독은 하나뿐이라, 운영진이 켜면 출석 알림도 함께 오고
+   게시판 알림을 끄면 그 기기의 출석 알림도 함께 꺼진다(로컬 플래그 동기화).
+   ============================================================ */
+function boardPushSupported() {
+  return ("Notification" in window) && ("serviceWorker" in navigator) && ("PushManager" in window);
+}
+
+async function syncBoardPushUI() {
+  const btn = document.getElementById("btnBoardPush");
+  if (!btn) return;
+  if (!currentUser || isViewer()) { btn.style.display = "none"; return; }
+  btn.style.display = "inline-flex";
+  let active = localStorage.getItem("ytb_board_push_enabled") === "1";
+  try {
+    if (boardPushSupported() && Notification.permission === "granted") {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub && active) {
+        const json = sub.toJSON();
+        sbRpc("ytb_save_push_sub", {
+          p_member_id: currentUser.id,
+          p_pin: currentUser.pin,
+          p_endpoint: json.endpoint,
+          p_p256dh: (json.keys && json.keys.p256dh) || "",
+          p_auth: (json.keys && json.keys.auth) || ""
+        }).catch(() => {});
+      } else if (!sub) {
+        active = false;
+        localStorage.removeItem("ytb_board_push_enabled");
+      }
+    } else {
+      active = false;
+      localStorage.removeItem("ytb_board_push_enabled");
+    }
+  } catch (_) {}
+  if (active) {
+    btn.textContent = "🔔 알림 켜짐";
+    btn.classList.remove("btn-primary");
+    btn.title = "새 글이 올라오면 이 기기로 알림이 와요. 다시 누르면 꺼져요.";
+  } else {
+    btn.textContent = "🔔 알림 받기";
+    btn.classList.add("btn-primary");
+    btn.title = "게시판에 새 글이 올라오면 알림을 받아요.";
+  }
+}
+
+document.getElementById("btnBoardPush").addEventListener("click", async () => {
+  const btn = document.getElementById("btnBoardPush");
+  if (!currentUser || isViewer()) { showToast("로그인한 회원만 알림을 받을 수 있어요"); return; }
+  if (!boardPushSupported()) {
+    showToast("이 브라우저에서는 웹 푸시 알림이 지원되지 않아요 (Chrome/홈 화면 추가 앱 권장)");
+    return;
+  }
+  if (btn) btn.disabled = true;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    const isCurrentlyOn = localStorage.getItem("ytb_board_push_enabled") === "1" && !!sub;
+    if (isCurrentlyOn) {
+      const ep = sub.endpoint;
+      await sub.unsubscribe().catch(() => {});
+      await fetch("/api/notify-admins", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "unsubscribe", endpoint: ep })
+      }).catch(() => {});
+      localStorage.removeItem("ytb_board_push_enabled");
+      localStorage.removeItem("ytb_admin_push_enabled");
+      await syncBoardPushUI();
+      if (typeof syncAdminPushUI === "function") await syncAdminPushUI();
+      showToast(isAdmin() ? "알림을 꼈어요 (출석 알림도 함께 꺼짐)" : "게시판 새 글 알림을 꼈어요");
+      return;
+    }
+
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") {
+      showToast("알림 권한이 허용되지 않았어요");
+      return;
+    }
+    sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(VAPID_PUB)
+      });
+    }
+    const json = sub.toJSON();
+    const res = await sbRpc("ytb_save_push_sub", {
+      p_member_id: currentUser.id,
+      p_pin: currentUser.pin,
+      p_endpoint: json.endpoint,
+      p_p256dh: (json.keys && json.keys.p256dh) || "",
+      p_auth: (json.keys && json.keys.auth) || ""
+    });
+    if (res && res.ok) {
+      localStorage.setItem("ytb_board_push_enabled", "1");
+      if (isAdmin()) localStorage.setItem("ytb_admin_push_enabled", "1");
+      await syncBoardPushUI();
+      if (typeof syncAdminPushUI === "function") await syncAdminPushUI();
+      showToast(isAdmin() ? "게시판·출석 알림이 켜졌어요! (해제 전까지 유지)" : "게시판 새 글 알림이 켜졌어요! (해제 전까지 유지)");
+    } else {
+      showToast((res && res.error) || "알림 구독 저장 실패");
+    }
+  } catch (e) {
+    showToast("알림 설정 실패: " + e.message);
+  } finally {
+    if (btn) btn.disabled = false;
   }
 });
 
@@ -4206,6 +4326,15 @@ async function boardSubmit() {
     boardRenderThumbs();
     await boardLoad();
     showToast("게시했어요 🏀");
+    // v51: 전체 회원 새 글 푸시 (실패해도 글 등록은 그대로 진행)
+    try {
+      const preview = (text.trim() ? text.trim().replace(/\s+/g, " ") : "📷 사진 게시물").slice(0, 60);
+      fetch("/api/notify-admins", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "board_post", actorId: currentUser.id, actorName: currentUser.name, preview })
+      }).catch(() => {});
+    } catch (_) {}
   } catch (e) {
     showToast(e.message || "게시에 실패했어요");
   } finally {

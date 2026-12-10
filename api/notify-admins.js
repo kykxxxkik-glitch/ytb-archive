@@ -19,7 +19,7 @@ module.exports = async function handler(req, res) {
 
   webpush.setVapidDetails('mailto:kykxxxkik@gmail.com', pubKey, privKey);
 
-  const { actorName, targetName, date, action, endpoint } = req.body || {};
+  const { actorName, targetName, date, action, endpoint, actorId, preview } = req.body || {};
   if (action === 'unsubscribe' && endpoint) {
     await fetch(`${SB_URL}/rest/v1/rpc/ytb_prune_push_sub`, {
       method: 'POST',
@@ -42,10 +42,17 @@ module.exports = async function handler(req, res) {
   } else if (action === 'deadline_1h') {
     title = '⏰ YTB 투표 마감 1시간 전';
     body = `${date} 경기 투표 마감까지 1시간 남았습니다!${targetName ? ` (${targetName})` : ''}`;
+  } else if (action === 'board_post') {
+    // v51: 게시판 새 글 → 전체 회원·운영진
+    title = `💬 YTB 새 글 · ${actorName || '회원'}`;
+    body = `${preview || '새 게시글이 올라왔어요.'}`;
   }
 
+  const isBroadcast = action === 'board_post';
+
   try {
-    const rpcRes = await fetch(`${SB_URL}/rest/v1/rpc/ytb_get_admin_push_subs`, {
+    const rpcName = isBroadcast ? 'ytb_get_all_push_subs' : 'ytb_get_admin_push_subs';
+    const rpcRes = await fetch(`${SB_URL}/rest/v1/rpc/${rpcName}`, {
       method: 'POST',
       headers: {
         apikey: SB_KEY,
@@ -55,7 +62,11 @@ module.exports = async function handler(req, res) {
       body: JSON.stringify({ p_secret: sec })
     });
     const rpcJson = await rpcRes.json();
-    const subs = (rpcJson && rpcJson.subs) || [];
+    const allSubs = (rpcJson && rpcJson.subs) || [];
+    // 게시판 새 글: 작성자 본인 기기는 제외
+    const subs = isBroadcast && actorId
+      ? allSubs.filter(s => s && s.member_id !== actorId)
+      : allSubs;
 
     const payload = JSON.stringify({ title, body, url: 'https://ytb-archive.vercel.app/' });
     let sent = 0;
