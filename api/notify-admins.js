@@ -19,7 +19,7 @@ module.exports = async function handler(req, res) {
 
   webpush.setVapidDetails('mailto:kykxxxkik@gmail.com', pubKey, privKey);
 
-  const { actorName, targetName, date, action, endpoint, actorId, preview } = req.body || {};
+  const { actorName, targetName, date, dateKey, action, endpoint, actorId, preview } = req.body || {};
   if (action === 'unsubscribe' && endpoint) {
     await fetch(`${SB_URL}/rest/v1/rpc/ytb_prune_push_sub`, {
       method: 'POST',
@@ -41,14 +41,18 @@ module.exports = async function handler(req, res) {
     body = `${actorName || '운영진'}님이 ${date} 게스트(${targetName})를 추가했어요.`;
   } else if (action === 'deadline_1h') {
     title = '⏰ YTB 투표 마감 1시간 전';
-    body = `${date} 경기 투표 마감까지 1시간 남았습니다!${targetName ? ` (${targetName})` : ''}`;
+    body = `${date} 경기 투표 마감까지 1시간 남았습니다! 아직 참석 여부를 체크해 주세요.${targetName ? ` (${targetName})` : ''}`;
+  } else if (action === 'deadline_24h') {
+    title = '⏰ YTB 투표 마감 24시간 전';
+    body = `${date} 경기 투표 마감까지 24시간 남았습니다! 아직 참석 여부를 체크해 주세요.${targetName ? ` (${targetName})` : ''}`;
   } else if (action === 'board_post') {
     // v51: 게시판 새 글 → 전체 회원·운영진
     title = `💬 YTB 새 글 · ${actorName || '회원'}`;
     body = `${preview || '새 게시글이 올라왔어요.'}`;
   }
 
-  const isBroadcast = action === 'board_post';
+  const isDeadline = action === 'deadline_1h' || action === 'deadline_24h';
+  const isBroadcast = action === 'board_post' || isDeadline;
 
   try {
     const rpcName = isBroadcast ? 'ytb_get_all_push_subs' : 'ytb_get_admin_push_subs';
@@ -63,10 +67,27 @@ module.exports = async function handler(req, res) {
     });
     const rpcJson = await rpcRes.json();
     const allSubs = (rpcJson && rpcJson.subs) || [];
-    // 게시판 새 글: 작성자 본인 기기는 제외
-    const subs = isBroadcast && actorId
-      ? allSubs.filter(s => s && s.member_id !== actorId)
-      : allSubs;
+
+    let subs = allSubs;
+    if (action === 'board_post' && actorId) {
+      // 게시판 새 글: 작성자 본인 기기는 제외
+      subs = allSubs.filter(s => s && s.member_id !== actorId);
+    } else if (isDeadline && dateKey) {
+      // 마감 알림: 해당 날짜 투표에서 이미 참석(attIds)한 회원은 제외
+      const viewRes = await fetch(`${SB_URL}/rest/v1/rpc/ytb_guest_view`, {
+        method: 'POST',
+        headers: {
+          apikey: SB_KEY,
+          Authorization: `Bearer ${SB_KEY}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({})
+      });
+      const viewJson = await viewRes.json();
+      const rec = viewJson && viewJson.records && viewJson.records[dateKey];
+      const attSet = new Set((rec && Array.isArray(rec.attIds)) ? rec.attIds : []);
+      subs = allSubs.filter(s => s && !attSet.has(s.member_id));
+    }
 
     const payload = JSON.stringify({ title, body, url: 'https://ytb-archive.vercel.app/' });
     let sent = 0;
