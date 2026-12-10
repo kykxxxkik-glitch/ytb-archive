@@ -717,7 +717,7 @@
         <option value="">명단 불러오는 중...</option>
       </select>
     </div>
-    <div class="login-field">
+    <div class="login-field" id="loginPinField">
       <label for="loginPinInput">PIN 번호 (초기값: 0000)</label>
       <input type="password" id="loginPinInput" class="login-input" placeholder="4자리 이상 숫자" inputmode="numeric" maxlength="12">
     </div>
@@ -1289,6 +1289,9 @@ async function sbRpc(fnName, payload = {}) {
 
 function isAdmin() {
   return !!(currentUser && currentUser.role === "admin");
+}
+function isViewer() {
+  return !!(currentUser && currentUser.role === "viewer");
 }
 
 function getAttSetForDate(dateStr) {
@@ -3300,9 +3303,12 @@ document.getElementById("btnExportSheet").addEventListener("click", () => {
 
 function applyRoleUI() {
   const admin = isAdmin();
-  document.getElementById("hdrUserName").textContent = currentUser ? `${currentUser.name} (${currentUser.year || "게스트"})` : "-";
+  const viewer = isViewer();
+  document.getElementById("hdrUserName").textContent = currentUser
+    ? (viewer ? "게스트 (보기 전용)" : `${currentUser.name} (${currentUser.year || "게스트"})`)
+    : "-";
   const roleBadge = document.getElementById("hdrUserRole");
-  roleBadge.textContent = admin ? "👑 운영진" : "🏀 일반 회원";
+  roleBadge.textContent = admin ? "👑 운영진" : (viewer ? "👀 보기 전용" : "🏀 일반 회원");
   roleBadge.className = "role-badge " + (admin ? "role-admin" : "role-member");
 
   // Hide/show admin-only controls
@@ -3315,6 +3321,14 @@ function applyRoleUI() {
   adminSelectors.forEach(sel => {
     document.querySelectorAll(sel).forEach(el => {
       el.style.display = admin ? "" : "none";
+    });
+  });
+  const viewerHiddenSelectors = [
+    "#btnOpenPinModal", "#myAttCard", "#btnCopyAttendKakao", "#btnGoTeams", "#btnCopyKakao", "#btnExportSheet"
+  ];
+  viewerHiddenSelectors.forEach(sel => {
+    document.querySelectorAll(sel).forEach(el => {
+      el.style.display = viewer ? "none" : "";
     });
   });
   document.querySelectorAll("details.past-details").forEach(el => {
@@ -3386,10 +3400,19 @@ document.getElementById("btnToggleLockRec").addEventListener("click", () => {
 });
 
 async function loadLoginList() {
+  const pf = document.getElementById("loginPinField");
+  if (pf) pf.style.display = "";
   try {
     const list = await sbRpc("ytb_get_login_list");
     const sel = document.getElementById("loginMemberSelect");
     sel.innerHTML = '<option value="">-- 이름을 선택하세요 --</option>';
+    const guestOptGroup = document.createElement("optgroup");
+    guestOptGroup.label = "둘러보기";
+    const guestOpt = document.createElement("option");
+    guestOpt.value = "__guest_view__";
+    guestOpt.textContent = "👀 게스트 (보기 전용 · 비번 없음)";
+    guestOptGroup.appendChild(guestOpt);
+    sel.appendChild(guestOptGroup);
     const groups = { active: "현 멤버", guest: "게스트", past: "과거 멤버" };
     ["active", "guest", "past"].forEach(g => {
       const items = list.filter(x => x.member_group === g);
@@ -3413,18 +3436,21 @@ async function performLogin(id, pin) {
   const errEl = document.getElementById("loginErr");
   errEl.textContent = "";
   try {
-    const res = await sbRpc("ytb_login", { p_id: id, p_pin: pin });
+    const isGuestView = (id === "__guest_view__" || id === "guest_view");
+    const res = isGuestView
+      ? await sbRpc("ytb_guest_view", {})
+      : await sbRpc("ytb_login", { p_id: id, p_pin: pin });
     if (!res.ok) {
       errEl.textContent = res.error || "로그인 실패";
       return false;
     }
-    currentUser = { ...res.user, pin };
+    currentUser = { ...res.user, pin: isGuestView ? "" : pin };
     DB_CACHE = {
       members: res.members || [],
       state: res.state || {},
       records: res.records || {}
     };
-    localStorage.setItem("ytb_session", JSON.stringify({ id, pin }));
+    localStorage.setItem("ytb_session", JSON.stringify({ id: isGuestView ? "guest_view" : id, pin: isGuestView ? "" : pin }));
     document.getElementById("loginOverlay").style.display = "none";
     document.getElementById("appShell").style.display = "block";
     renderAll();
@@ -3435,11 +3461,18 @@ async function performLogin(id, pin) {
   }
 }
 
+document.getElementById("loginMemberSelect").addEventListener("change", e => {
+  const isGuestView = e.target.value === "__guest_view__";
+  const pinField = document.getElementById("loginPinField");
+  if (pinField) pinField.style.display = isGuestView ? "none" : "";
+  document.getElementById("loginErr").textContent = "";
+});
+
 document.getElementById("btnDoLogin").addEventListener("click", async () => {
   const id = document.getElementById("loginMemberSelect").value;
   const pin = document.getElementById("loginPinInput").value.trim();
   if (!id) { document.getElementById("loginErr").textContent = "이름을 선택해 주세요."; return; }
-  if (!pin) { document.getElementById("loginErr").textContent = "PIN 번호를 입력해 주세요."; return; }
+  if (id !== "__guest_view__" && !pin) { document.getElementById("loginErr").textContent = "PIN 번호를 입력해 주세요."; return; }
   const btn = document.getElementById("btnDoLogin");
   btn.disabled = true; btn.textContent = "로그인 중...";
   await performLogin(id, pin);
