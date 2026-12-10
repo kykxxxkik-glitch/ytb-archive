@@ -283,7 +283,7 @@
     padding: 12px;
     margin-top: 12px;
   }
-  .guest-form { display: grid; grid-template-columns: 1fr 78px 72px auto; gap: 6px; margin-top: 8px; }
+  .guest-form { display: grid; grid-template-columns: 1fr 84px 86px 76px auto; gap: 6px; margin-top: 8px; }
   @media (max-width: 440px) {
     .guest-form { grid-template-columns: 1fr 1fr; }
     .guest-form .btn-add-guest { grid-column: span 2; }
@@ -870,9 +870,10 @@
       <div class="guest-box">
         <div style="font-weight:700;font-size:13.5px;">+ 일일 게스트 바로 추가</div>
         <div class="guest-form">
-          <input type="text" id="guestName" class="input-sm" placeholder="이름 (예: 수호 지인)">
+          <input type="text" id="guestName" class="input-sm" placeholder="(예: 이름)">
+          <input type="text" id="guestYear" class="input-sm" placeholder="년생 (예: 90)" maxlength="2" inputmode="numeric">
           <select id="guestPos" class="select-sm">
-            <option value="">포지션</option>
+            <option value="" selected>포지션</option>
             <option value="PG">PG (포인트가드)</option>
             <option value="SG">SG (슈팅가드)</option>
             <option value="SF">SF (스몰포워드)</option>
@@ -880,9 +881,9 @@
             <option value="C">C (센터)</option>
           </select>
           <select id="guestTier" class="select-sm">
-            <option value="B">B (보통)</option>
-            <option value="S">S (에이스)</option>
+            <option value="S" selected>S (에이스)</option>
             <option value="A">A (상)</option>
+            <option value="B">B (보통)</option>
             <option value="C">C (입문)</option>
           </select>
           <button class="btn btn-primary btn-add-guest" id="btnAddGuest">추가·출석</button>
@@ -2819,14 +2820,16 @@ document.getElementById("btnRestoreFull").addEventListener("click", () => {
 
 document.getElementById("btnAddGuest").addEventListener("click", () => {
   const nameEl = document.getElementById("guestName");
+  const yearEl = document.getElementById("guestYear");
   const name = nameEl.value.trim();
+  const yearRaw = (yearEl ? yearEl.value.trim().replace(/[^0-9]/g, "").slice(0, 2) : "");
   if (!name) { showToast("게스트 이름을 입력해 주세요"); return; }
   const ts = Date.now().toString(36);
   if (!isAdmin()) { showToast("운영진만 추가할 수 있어요"); return; }
   const guest = {
-    id: "g_" + ts, name, year: "", ageBand: "guest", phone: "",
+    id: "g_" + ts, name, year: yearRaw, ageBand: "guest", phone: "",
     pos: document.getElementById("guestPos").value || "SF",
-    tier: document.getElementById("guestTier").value || "B",
+    tier: document.getElementById("guestTier").value || "S",
     group: "guest", att: false, role: "member"
   };
   DB_CACHE.members.push(guest);
@@ -2836,7 +2839,11 @@ document.getElementById("btnAddGuest").addEventListener("click", () => {
   set.add(guest.id);
   rec.attIds = Array.from(set);
   saveRecord(currentRecDate, rec);
-  nameEl.value = ""; renderAll(); showToast(`${name} 게스트 추가·출석됨`);
+  notifyAdminsAttendance({ action: "guest_add", actorName: currentUser.name, targetName: name, date: currentRecDate });
+  nameEl.value = "";
+  if (yearEl) yearEl.value = "";
+  renderAll();
+  showToast(`${name} 게스트 추가·출석됨`);
 });
 
 document.querySelectorAll("#teamCountToggle .tc-btn").forEach(b => {
