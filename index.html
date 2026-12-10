@@ -820,6 +820,14 @@
         <button class="btn" id="btnAdminPush" style="padding:8px 11px;">🔔 운영진 알림</button>
       </div>
 
+      <div id="attendKakaoBox" style="display:none;margin:10px 0 12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#f8fafc;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:13px;">📋 카톡용 출석 현황 (자동 복사됨)</strong>
+          <button class="btn btn-sm" id="btnCloseAttendKakao">닫기</button>
+        </div>
+        <pre id="attendKakaoPreview" style="margin:0;white-space:pre-wrap;font-size:12px;line-height:1.5;color:#1e293b;font-family:inherit;"></pre>
+      </div>
+
       <div class="inline-confirm" id="confirmResetBar">
         <span>이 날짜의 출석과 경기 기록을 모두 초기화할까요?</span>
         <div style="display:flex;gap:6px;">
@@ -3470,6 +3478,27 @@ function notifyAdminsAttendance(payload) {
     body: JSON.stringify(payload || {})
   }).catch(() => {});
 }
+function copyText(txt, okMsg) {
+  const fallback = () => {
+    const ta = document.createElement("textarea");
+    ta.value = txt;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); showToast(okMsg || "복사됐어요!"); }
+    catch (_) { showToast("아래 텍스트를 길게 눌러 복사해 주세요"); }
+    ta.remove();
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast(okMsg || "복사됐어요!")).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+document.getElementById("btnCloseAttendKakao").addEventListener("click", () => {
+  document.getElementById("attendKakaoBox").style.display = "none";
+});
 document.getElementById("btnCopyAttendKakao").addEventListener("click", () => {
   const members = getAllMembers();
   const active = members.filter(m => m.memberGroup === "active");
@@ -3484,7 +3513,9 @@ document.getElementById("btnCopyAttendKakao").addEventListener("click", () => {
   const attNames = attList.length ? attList.map(m => m.name).join(", ") : "없음";
   const absNames = absList.length ? absList.map(m => m.name).join(", ") : "없음";
   const txt = `[${mNum}/${dNum}(${wLbl}) 토농 출석 현황]\n\n✅ 참석 (${attList.length}명)\n${attNames}\n\n⬜ 미체크·불참 (${absList.length}명)\n${absNames}\n\n👉 출석 체크하기 (${dl.dlDayLabel}요일 정오 마감)\nhttps://ytb-archive.vercel.app/`;
-  copyText(txt, "카톡용 출석 현황이 복사됐어요!");
+  document.getElementById("attendKakaoPreview").textContent = txt;
+  document.getElementById("attendKakaoBox").style.display = "block";
+  copyText(txt, "카톡용 출석 현황(링크 포함)이 복사됐어요!");
 });
 document.getElementById("btnAdminPush").addEventListener("click", async () => {
   if (!isAdmin()) { showToast("운영진만 구독할 수 있어요"); return; }
