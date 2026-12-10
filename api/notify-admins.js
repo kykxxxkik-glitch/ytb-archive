@@ -39,6 +39,9 @@ module.exports = async function handler(req, res) {
     body = `${actorName || '운영진'}님이 ${date} 출석·기록을 초기화했어요.`;
   } else if (action === 'guest_add') {
     body = `${actorName || '운영진'}님이 ${date} 게스트(${targetName})를 추가했어요.`;
+  } else if (action === 'deadline_1h') {
+    title = '⏰ YTB 투표 마감 1시간 전';
+    body = `${date} 경기 투표 마감까지 1시간 남았습니다!${targetName ? ` (${targetName})` : ''}`;
   }
 
   try {

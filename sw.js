@@ -1,4 +1,4 @@
-const CACHE = 'ytb-archive-v44';
+const CACHE = 'ytb-archive-v45';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './ytb-logo.jpg'];
 
 self.addEventListener('install', e => {
