@@ -861,7 +861,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v60</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v61</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -911,7 +911,7 @@
           <img src="ytb-logo.jpg" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         </a>
         <div style="min-width:0;">
-          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v60</span></h1>
+          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v61</span></h1>
           <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
@@ -1098,6 +1098,7 @@
 
       <div class="team-actions">
         <button class="btn btn-primary" id="btnGenerate">⚡ 밸런스 팀 자동 편성</button>
+        <button class="btn" id="btnToggleTeamLock">🔒 팀 확정</button>
         <button class="btn" id="btnCopyKakao">📋 카톡방 공지용 텍스트</button>
       </div>
 
@@ -1572,6 +1573,7 @@ function loadTeamsResult() {
 function saveTeamsResult(res) {
   if (!isAdmin()) { showToast("운영진만 팀을 저장할 수 있어요"); return; }
   const rec = getRecord(currentRecDate);
+  if (rec.teamsLocked) { showToast("🔒 이 날짜 팀이 확정(고정)되어 있어 변경할 수 없어요."); return; }
   rec.teamsResult = res;
   rec.teamsSnapshot = res.teams;
   saveRecord(currentRecDate, rec);
@@ -1900,16 +1902,45 @@ function renderTeams() {
   const checked = all.filter(m => m.att);
   const n = checked.length;
   const saved = loadTeamsResult();
-  const tc = teamCountMode || (saved && saved.tc) || getRecommendedTeamCount(n);
+  const curRec = loadRecord(currentRecDate);
+  const isTeamsLocked = !!(curRec && curRec.teamsLocked);
+  const tc = (isTeamsLocked && saved && saved.tc) ? saved.tc : (teamCountMode || (saved && saved.tc) || getRecommendedTeamCount(n));
 
   const btnGen = document.getElementById("btnGenerate");
-  if (btnGen) btnGen.textContent = tc === 2 ? "⚡ 1·2·3게임 한번에 짜기" : "⚡ 밸런스 팀 자동 편성";
+  if (btnGen) {
+    btnGen.textContent = tc === 2 ? "⚡ 1·2·3게임 한번에 짜기" : "⚡ 밸런스 팀 자동 편성";
+    btnGen.disabled = isTeamsLocked;
+    btnGen.style.opacity = isTeamsLocked ? "0.5" : "";
+  }
+  const btnTeamLock = document.getElementById("btnToggleTeamLock");
+  if (btnTeamLock) {
+    btnTeamLock.textContent = isTeamsLocked ? "🔓 팀 확정 해제" : "🔒 팀 확정";
+    btnTeamLock.className = "btn " + (isTeamsLocked ? "btn-ghost-danger" : "");
+  }
+  document.querySelectorAll("#teamCountToggle .tc-btn").forEach(b => {
+    b.disabled = isTeamsLocked;
+    b.style.opacity = isTeamsLocked ? "0.55" : "";
+  });
+  const swapHintEl = document.getElementById("swapHint");
+  if (swapHintEl) {
+    if (isTeamsLocked) {
+      swapHintEl.style.display = "block";
+      swapHintEl.textContent = "🔒 이 날짜 팀 편성이 확정(고정)되어 있어요. 변경하려면 '팀 확정 해제'를 눌러 주세요.";
+    } else {
+      swapHintEl.style.display = isAdmin() ? "" : "none";
+      swapHintEl.textContent = "💡 멤버 두 명을 차례로 탭하면 서로 팀을 바꿀 수 있어요.";
+    }
+  }
 
   const container = document.getElementById("teamsContainer");
   container.className = "teams-grid cols-" + tc;
   container.innerHTML = "";
 
   const syncTeamSet = (rawTeams) => {
+    if (isTeamsLocked) {
+      const fixed = rawTeams.map(arr => arr.map(x => typeof x === "string" ? x : x.id).filter(id => byId[id]));
+      return fixed.flat().length > 0 ? fixed : null;
+    }
     const t = rawTeams.map(arr => arr.map(x => typeof x === "string" ? x : x.id).filter(id => byId[id] && byId[id].att));
     const inT = new Set(t.flat());
     const missing = checked.filter(m => !inT.has(m.id));
@@ -1967,6 +1998,7 @@ function renderTeams() {
         <div class="team-stats">총점 ${totalScore} · 평균 ${avgScore}</div>
       `;
       head.addEventListener("click", () => {
+        if (isTeamsLocked) { showToast("🔒 팀이 확정(고정)되어 있어 바꿀 수 없어요."); return; }
         if (swapPick && swapPick.gameIdx === gameIdx && swapPick.teamIdx !== tIdx) {
           teamList[swapPick.teamIdx] = teamList[swapPick.teamIdx].filter(id => id !== swapPick.memberId);
           teamList[tIdx].push(swapPick.memberId);
@@ -1997,6 +2029,8 @@ function renderTeams() {
         `;
         row.addEventListener("click", (e) => {
           e.stopPropagation();
+          if (!isAdmin()) return;
+          if (isTeamsLocked) { showToast("🔒 팀이 확정(고정)되어 있어 바꿀 수 없어요."); return; }
           if (!swapPick || swapPick.gameIdx !== gameIdx) {
             swapPick = { gameIdx, teamIdx: tIdx, memberId: m.id };
             renderTeams();
@@ -2026,10 +2060,11 @@ function renderTeams() {
       hdr.style.cssText = "grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:" + (gIdx === 0 ? "2px" : "14px") + ";padding:6px 10px;background:var(--surface);border:1px solid var(--border);border-radius:10px;";
       hdr.innerHTML = `
         <span style="font-weight:800;font-size:14px;">🏀 Game ${gIdx + 1}</span>
-        <button class="btn btn-sm" style="padding:5px 10px;font-size:12px;">🎲 Game ${gIdx + 1} 따로 짜기</button>
+        <button class="btn btn-sm" style="padding:5px 10px;font-size:12px;${isTeamsLocked ? 'opacity:0.5;' : ''}" ${isTeamsLocked ? 'disabled' : ''}>🎲 Game ${gIdx + 1} 따로 짜기</button>
       `;
       hdr.querySelector("button").addEventListener("click", () => {
         if (!isAdmin()) { showToast("운영진만 편성할 수 있어요"); return; }
+        if (isTeamsLocked) { showToast("🔒 팀이 확정(고정)되어 있어 바꿀 수 없어요."); return; }
         const nextGames = generateTwoTeamGames(checked, games, gIdx);
         saveTeamsResult({ tc: 2, teams: nextGames[0], games: nextGames, updatedAt: new Date().toISOString() });
         swapPick = null; renderAll();
@@ -3121,6 +3156,8 @@ document.getElementById("btnAddGuest").addEventListener("click", () => {
 
 document.querySelectorAll("#teamCountToggle .tc-btn").forEach(b => {
   b.addEventListener("click", () => {
+    const rec = loadRecord(currentRecDate);
+    if (rec && rec.teamsLocked) { showToast("🔒 팀이 확정(고정)되어 있어 팀 수를 바꿀 수 없어요."); return; }
     teamCountMode = Number(b.dataset.tc);
     const checked = getAllMembers().filter(m => m.att);
     if (teamCountMode === 2) {
@@ -3135,6 +3172,8 @@ document.querySelectorAll("#teamCountToggle .tc-btn").forEach(b => {
 });
 
 document.getElementById("btnGenerate").addEventListener("click", () => {
+  const rec = loadRecord(currentRecDate);
+  if (rec && rec.teamsLocked) { showToast("🔒 팀이 확정(고정)되어 있어 다시 편성할 수 없어요."); return; }
   const checked = getAllMembers().filter(m => m.att);
   if (checked.length === 0) { showToast("먼저 출석자를 선택해 주세요"); return; }
   const saved = loadTeamsResult();
@@ -3724,7 +3763,7 @@ function applyRoleUI() {
   // Hide/show admin-only controls
   const adminSelectors = [
     "#btnAskReset", "#btnRestoreFull", "#adminPushCard", "#btnAdminPush", "#btnSaveTodayAttend", ".guest-box",
-    "#btnGenerate", "#teamCountToggle", "#swapHint",
+    "#btnGenerate", "#btnToggleTeamLock", "#teamCountToggle", "#swapHint",
     "#btnSaveRecord", "#btnAskResetRec", "#btnRestoreRec", "#btnToggleLockRec", "#roundToggle",
     '[data-tab="members"]'
   ];
@@ -3798,6 +3837,25 @@ document.getElementById("btnToggleMyAtt").addEventListener("click", async () => 
   } else {
     showToast(res.error || "변경 실패");
   }
+});
+
+document.getElementById("btnToggleTeamLock").addEventListener("click", () => {
+  if (!isAdmin()) return;
+  const saved = loadTeamsResult();
+  if (!saved || !saved.teams || saved.teams.length === 0) {
+    showToast("먼저 팀을 편성해 주세요");
+    return;
+  }
+  const rec = getRecord(currentRecDate);
+  rec.teamsLocked = !rec.teamsLocked;
+  if (rec.teamsLocked) {
+    rec.teamsResult = saved;
+    rec.teamsSnapshot = saved.teams;
+  }
+  swapPick = null;
+  saveRecord(currentRecDate, rec);
+  renderAll();
+  showToast(rec.teamsLocked ? `🔒 ${currentRecDate} 팀 편성이 확정(고정)됐어요` : `🔓 ${currentRecDate} 팀 확정이 해제됐어요`);
 });
 
 document.getElementById("btnToggleLockRec").addEventListener("click", () => {
