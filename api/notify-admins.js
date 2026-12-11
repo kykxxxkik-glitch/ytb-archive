@@ -50,7 +50,7 @@ module.exports = async function handler(req, res) {
     title = `💬 YTB 새 글 · ${actorName || '회원'}`;
     body = `${preview || '새 게시글이 올라왔어요.'}`;
   } else if (action === 'game_day') {
-    // v63: 경기일 아침 6시 알림 → 전체 회원(테스트 시 targetMemberId 지정)
+    // v64: 경기일 아침 6시 알림 → 그날 참석자에게만(테스트 시 targetMemberId 지정)
     title = 'YTB 🏀 ARCHIVE';
     body = '♡즐거운 농구하는 날♡';
   }
@@ -72,6 +72,28 @@ module.exports = async function handler(req, res) {
     const rpcJson = await rpcRes.json();
     const allSubs = (rpcJson && rpcJson.subs) || [];
 
+    // 해당 날짜의 참석자(attIds) 집합 조회 — 날짜/레코드가 없으면 null
+    const fetchAttSet = async dk => {
+      if (!dk) return null;
+      try {
+        const viewRes = await fetch(`${SB_URL}/rest/v1/rpc/ytb_guest_view`, {
+          method: 'POST',
+          headers: {
+            apikey: SB_KEY,
+            Authorization: `Bearer ${SB_KEY}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({})
+        });
+        const viewJson = await viewRes.json();
+        const rec = viewJson && viewJson.records && viewJson.records[dk];
+        if (!rec) return null;
+        return new Set(Array.isArray(rec.attIds) ? rec.attIds : []);
+      } catch (_) {
+        return null;
+      }
+    };
+
     let subs = allSubs;
     if (targetMemberId) {
       // 테스트·지정 발송: 해당 멤버 기기에만
@@ -81,19 +103,13 @@ module.exports = async function handler(req, res) {
       subs = allSubs.filter(s => s && s.member_id !== actorId);
     } else if (isDeadline && dateKey) {
       // 마감 알림: 해당 날짜 투표에서 이미 참석(attIds)한 회원은 제외
-      const viewRes = await fetch(`${SB_URL}/rest/v1/rpc/ytb_guest_view`, {
-        method: 'POST',
-        headers: {
-          apikey: SB_KEY,
-          Authorization: `Bearer ${SB_KEY}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({})
-      });
-      const viewJson = await viewRes.json();
-      const rec = viewJson && viewJson.records && viewJson.records[dateKey];
-      const attSet = new Set((rec && Array.isArray(rec.attIds)) ? rec.attIds : []);
+      const attSet = (await fetchAttSet(dateKey)) || new Set();
       subs = allSubs.filter(s => s && !attSet.has(s.member_id));
+    } else if (action === 'game_day') {
+      // v64: 경기일 아침 6시 알림 → 그날 참석자(attIds)에게만
+      // 날짜나 레코드가 없으면 아무에게도 보내지 않는다(전체 오발송 방지)
+      const attSet = await fetchAttSet(dateKey);
+      subs = attSet ? allSubs.filter(s => s && attSet.has(s.member_id)) : [];
     }
 
     const payload = JSON.stringify({ title, body, url: 'https://ytb-archive.vercel.app/' });
