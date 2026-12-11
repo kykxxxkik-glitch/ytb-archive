@@ -861,7 +861,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v61</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v62</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -911,7 +911,7 @@
           <img src="ytb-logo.jpg" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         </a>
         <div style="min-width:0;">
-          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v61</span></h1>
+          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v62</span></h1>
           <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
@@ -2336,12 +2336,15 @@ function renderRecord() {
           <span class="match-team">${t2.dot}${t2.name}</span>
         `;
         const inputs = row.querySelectorAll("input");
+        inputs.forEach(inp => { if (rec.locked) { inp.disabled = true; inp.style.opacity = "0.65"; } });
         inputs[0].addEventListener("change", (e) => {
+          if (rec.locked || isCurrentRecordLocked()) { showToast("확정(잠금)된 기록입니다. 잠금 해제 후 수정하세요."); renderRecord(); return; }
           rec.matches[p.key] = [e.target.value, inputs[1].value];
           saveRecord(currentRecDate, rec);
           renderRecord();
         });
         inputs[1].addEventListener("change", (e) => {
+          if (rec.locked || isCurrentRecordLocked()) { showToast("확정(잠금)된 기록입니다. 잠금 해제 후 수정하세요."); renderRecord(); return; }
           rec.matches[p.key] = [inputs[0].value, e.target.value];
           saveRecord(currentRecDate, rec);
           renderRecord();
@@ -2378,12 +2381,15 @@ function renderRecord() {
         ${diff >= 15 ? `<div class="cold-tag">⚡ ${diff}점차 콜드게임!</div>` : ""}
       `;
       const inputs = row.querySelectorAll("input");
+      inputs.forEach(inp => { if (rec.locked) { inp.disabled = true; inp.style.opacity = "0.65"; } });
       inputs[0].addEventListener("change", (e) => {
+        if (rec.locked || isCurrentRecordLocked()) { showToast("확정(잠금)된 기록입니다. 잠금 해제 후 수정하세요."); renderRecord(); return; }
         rec.matches[p.key] = [e.target.value, inputs[1].value];
         saveRecord(currentRecDate, rec);
         renderRecord();
       });
       inputs[1].addEventListener("change", (e) => {
+        if (rec.locked || isCurrentRecordLocked()) { showToast("확정(잠금)된 기록입니다. 잠금 해제 후 수정하세요."); renderRecord(); return; }
         rec.matches[p.key] = [inputs[0].value, e.target.value];
         saveRecord(currentRecDate, rec);
         renderRecord();
@@ -2435,8 +2441,9 @@ function renderRecord() {
       ${sfVal[0] !== "" && sfVal[0] === sfVal[1] ? `<div class="cold-tag">⏱ 동점! 2분 연장 진행</div>` : ""}
     `;
     const sfIn = sfRow.querySelectorAll("input");
-    sfIn[0].addEventListener("change", e => { rec.finals.sf = [e.target.value, sfIn[1].value]; saveRecord(currentRecDate, rec); renderRecord(); });
-    sfIn[1].addEventListener("change", e => { rec.finals.sf = [sfIn[0].value, e.target.value]; saveRecord(currentRecDate, rec); renderRecord(); });
+    sfIn.forEach(inp => { if (rec.locked) { inp.disabled = true; inp.style.opacity = "0.65"; } });
+    sfIn[0].addEventListener("change", e => { if (rec.locked || isCurrentRecordLocked()) { showToast("확정(잠금)된 기록입니다. 잠금 해제 후 수정하세요."); renderRecord(); return; } rec.finals.sf = [e.target.value, sfIn[1].value]; saveRecord(currentRecDate, rec); renderRecord(); });
+    sfIn[1].addEventListener("change", e => { if (rec.locked || isCurrentRecordLocked()) { showToast("확정(잠금)된 기록입니다. 잠금 해제 후 수정하세요."); renderRecord(); return; } rec.finals.sf = [sfIn[0].value, e.target.value]; saveRecord(currentRecDate, rec); renderRecord(); });
     finalsBox.appendChild(sfRow);
 
     let sfWinner = null;
@@ -2456,8 +2463,9 @@ function renderRecord() {
       ${fVal[0] !== "" && fVal[0] === fVal[1] ? `<div class="cold-tag">⏱ 동점! 2분 연장 진행</div>` : ""}
     `;
     const fIn = fRow.querySelectorAll("input");
-    fIn[0].addEventListener("change", e => { rec.finals.f = [e.target.value, fIn[1].value]; saveRecord(currentRecDate, rec); renderRecord(); });
-    fIn[1].addEventListener("change", e => { rec.finals.f = [fIn[0].value, e.target.value]; saveRecord(currentRecDate, rec); renderRecord(); });
+    fIn.forEach(inp => { if (rec.locked) { inp.disabled = true; inp.style.opacity = "0.65"; } });
+    fIn[0].addEventListener("change", e => { if (rec.locked || isCurrentRecordLocked()) { showToast("확정(잠금)된 기록입니다. 잠금 해제 후 수정하세요."); renderRecord(); return; } rec.finals.f = [e.target.value, fIn[1].value]; saveRecord(currentRecDate, rec); renderRecord(); });
+    fIn[1].addEventListener("change", e => { if (rec.locked || isCurrentRecordLocked()) { showToast("확정(잠금)된 기록입니다. 잠금 해제 후 수정하세요."); renderRecord(); return; } rec.finals.f = [fIn[0].value, e.target.value]; saveRecord(currentRecDate, rec); renderRecord(); });
     finalsBox.appendChild(fRow);
 
     if (sfWinner && fVal[0] !== "" && fVal[1] !== "" && Number(fVal[0]) !== Number(fVal[1])) {
@@ -2571,7 +2579,9 @@ function renderRecord() {
           </div>
         `;
         row.querySelectorAll(".stat-btn").forEach(btn => {
+          if (rec.locked) { btn.disabled = true; btn.style.opacity = "0.45"; }
           btn.addEventListener("click", () => {
+            if (rec.locked || isCurrentRecordLocked()) { showToast("확정(잠금)된 기록입니다. 잠금 해제 후 수정하세요."); return; }
             const shot = btn.dataset.shot;
             const delta = Number(btn.dataset.d);
             if (!rec.matchStats) rec.matchStats = {};
@@ -3283,6 +3293,7 @@ document.getElementById("activeMatchSelect").addEventListener("change", (e) => {
   renderRecord();
 });
 document.getElementById("btnSaveRecord").addEventListener("click", () => {
+  if (isCurrentRecordLocked()) { showToast("확정(잠금)된 기록입니다. 잠금 해제 후 수정하세요."); return; }
   const rec = getRecord(currentRecDate);
   saveRecord(currentRecDate, rec);
   renderRecord();
@@ -3330,6 +3341,7 @@ document.getElementById("btnRestoreRec").addEventListener("click", () => {
 });
 document.querySelectorAll("#roundToggle .tc-btn").forEach(b => {
   b.addEventListener("click", () => {
+    if (isCurrentRecordLocked()) { showToast("확정(잠금)된 기록입니다. 잠금 해제 후 수정하세요."); return; }
     const rec = getRecord(currentRecDate);
     rec.rounds = Number(b.dataset.rounds);
     saveRecord(currentRecDate, rec);
