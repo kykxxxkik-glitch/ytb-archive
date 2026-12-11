@@ -861,7 +861,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v65</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v66</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -911,7 +911,7 @@
           <img src="ytb-logo.jpg" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         </a>
         <div style="min-width:0;">
-          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v65</span></h1>
+          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v66</span></h1>
           <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
@@ -1124,7 +1124,7 @@
     <section id="tab-record" class="panel">
       <div class="rec-card">
         <div class="rec-card-title">
-          <span>📅 토요일 경기 날짜</span>
+          <span>📅 경기 날짜</span>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             <input type="date" id="recDate" class="input-sm" style="width:auto;">
             <button class="btn btn-sm" id="btnToggleLockRec">🔒 확정(잠금)</button>
@@ -1144,7 +1144,6 @@
           ♡ <b>55세 이상 득점 +1</b>: 창용 · 경진 · 성진 · 영대 · 성철<br>
           ⚡ <b>15점차 이상 콜드게임</b> · 5인 이상 도착 팀부터 <b>B → A → C</b> 배정
         </div>
-        <div id="savedDatesRow" class="filter-row" style="margin-top:8px;margin-bottom:0;"></div>
       </div>
 
       <div class="rec-card" id="seedCard">
@@ -2234,17 +2233,8 @@ function computeStandings(rec, tc) {
 }
 
 function renderRecord() {
-  document.getElementById("recDate").value = currentRecDate;
-  const savedDates = getSavedRecordDates();
-  const datesRow = document.getElementById("savedDatesRow");
-  datesRow.innerHTML = "";
-  savedDates.forEach(d => {
-    const chip = document.createElement("button");
-    chip.className = "filter-chip" + (d === currentRecDate ? " active" : "");
-    chip.textContent = d;
-    chip.addEventListener("click", () => { currentRecDate = d; renderRecord(); });
-    datesRow.appendChild(chip);
-  });
+  const recDateEl = document.getElementById("recDate");
+  if (recDateEl) recDateEl.value = currentRecDate;
 
   const savedTeams = loadTeamsResult();
   const tc = (savedTeams && (savedTeams.teamCount || savedTeams.tc)) || (savedTeams && savedTeams.teams && savedTeams.teams.length) || 3;
