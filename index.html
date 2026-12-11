@@ -861,7 +861,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v58</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v59</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -911,7 +911,7 @@
           <img src="ytb-logo.jpg" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         </a>
         <div style="min-width:0;">
-          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v58</span></h1>
+          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v59</span></h1>
           <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
@@ -1808,61 +1808,68 @@ function buildPairCountMap(gamesList) {
 
 function generateBalancedTeams(checkedMembers, tc, avoidPairs = null) {
   if (checkedMembers.length === 0) return [];
-  const parseYear = (y) => {
-    const n = parseInt(y, 10);
-    if (isNaN(n)) return 85;
-    return n < 20 ? 100 + n : n;
-  };
   const scored = checkedMembers.map(m => ({
     ...m,
     isSenior: SENIOR_BONUS.has(m.name) || m.ageBand === "6050",
     score: TIER_SCORE[m.tier] || 2,
-    yr: parseYear(m.year),
     posKey: getPrimaryPos(m.pos) || "Z",
-    pos2Key: getSecondaryPos(m.pos),
     rnd: Math.random()
   }));
-  const targetAvgYr = scored.reduce((s, m) => s + m.yr, 0) / scored.length;
+  // 실력 높은 순 -> 포지션별 순으로 배정 (동률은 랜덤)
   scored.sort((a, b) => {
-    if (a.isSenior !== b.isSenior) return a.isSenior ? -1 : 1;
     if (b.score !== a.score) return b.score - a.score;
-    if (a.yr !== b.yr) return a.yr - b.yr;
+    if (a.posKey !== b.posKey) return a.posKey.localeCompare(b.posKey);
     return a.rnd - b.rnd;
   });
 
   const teams = Array.from({ length: tc }, () => []);
   const teamScores = Array(tc).fill(0);
-  const teamYears = Array(tc).fill(0);
   const teamSeniorCounts = Array(tc).fill(0);
   const teamPosCounts = Array.from({ length: tc }, () => ({}));
 
   for (const m of scored) {
-    const minPos = Math.min(...teamPosCounts.map(p => p[m.posKey] || 0));
-    let bestIdx = 0;
-    let bestCost = Infinity;
+    // 1순위: 인원수 균등 (현재 인원이 가장 적은 팀들만 후보)
+    const minLen = Math.min(...teams.map(t => t.length));
+    const lenCandidates = [];
     for (let i = 0; i < tc; i++) {
-      const lenCost = teams[i].length * 100;
-      const seniorCost = m.isSenior ? teamSeniorCounts[i] * 80 : 0;
-      const scoreCost = teamScores[i] * 12;
-      const curPos = teamPosCounts[i][m.posKey] || 0;
-      const posCost = curPos * 12 + (curPos - minPos) * 20;
-      const pos2Bonus = m.pos2Key ? ((teamPosCounts[i][m.pos2Key] || 0) === 0 ? -5 : (teamPosCounts[i][m.pos2Key] || 0) * 3) : 0;
-      const nextAvgYr = (teamYears[i] + m.yr) / (teams[i].length + 1);
-      const yrCost = Math.abs(nextAvgYr - targetAvgYr) * 1.8;
-      let pairCost = 0;
-      if (avoidPairs) {
-        for (const tid of teams[i]) {
-          const k = m.id < tid ? `${m.id}|${tid}` : `${tid}|${m.id}`;
-          pairCost += (avoidPairs[k] || 0) * 9;
-        }
-      }
-      const cost = lenCost + seniorCost + scoreCost + posCost + pos2Bonus + yrCost + pairCost + Math.random() * 0.5;
-      if (cost < bestCost) { bestCost = cost; bestIdx = i; }
+      if (teams[i].length === minLen) lenCandidates.push(i);
     }
+
+    // 2순위: 포지션 균등 (후보 중 해당 포지션 인원이 가장 적은 팀)
+    const minPos = Math.min(...lenCandidates.map(i => teamPosCounts[i][m.posKey] || 0));
+    const posCandidates = lenCandidates.filter(i => (teamPosCounts[i][m.posKey] || 0) === minPos);
+
+    // 3순위: 실력 점수 균등 (후보 중 팀 총점이 가장 낮은 팀)
+    const minScore = Math.min(...posCandidates.map(i => teamScores[i]));
+    const scoreCandidates = posCandidates.filter(i => teamScores[i] === minScore);
+
+    // 4순위: 시니어 분산 (+1 멤버 균등)
+    let bestCandidates = scoreCandidates;
+    if (m.isSenior) {
+      const minSenior = Math.min(...scoreCandidates.map(i => teamSeniorCounts[i]));
+      bestCandidates = scoreCandidates.filter(i => teamSeniorCounts[i] === minSenior);
+    }
+
+    // 동률 시: 2팀 3게임 중복 회피 및 랜덤 선택
+    let bestIdx = bestCandidates[0];
+    if (bestCandidates.length > 1) {
+      let bestTie = Infinity;
+      for (const i of bestCandidates) {
+        let pairCost = 0;
+        if (avoidPairs) {
+          for (const tid of teams[i]) {
+            const k = m.id < tid ? `${m.id}|${tid}` : `${tid}|${m.id}`;
+            pairCost += (avoidPairs[k] || 0) * 10;
+          }
+        }
+        const tie = pairCost + Math.random();
+        if (tie < bestTie) { bestTie = tie; bestIdx = i; }
+      }
+    }
+
     teams[bestIdx].push(m.id);
     if (m.isSenior) teamSeniorCounts[bestIdx] += 1;
     teamScores[bestIdx] += m.score;
-    teamYears[bestIdx] += m.yr;
     teamPosCounts[bestIdx][m.posKey] = (teamPosCounts[bestIdx][m.posKey] || 0) + 1;
   }
   return teams;
