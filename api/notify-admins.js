@@ -19,7 +19,7 @@ module.exports = async function handler(req, res) {
 
   webpush.setVapidDetails('mailto:kykxxxkik@gmail.com', pubKey, privKey);
 
-  const { actorName, targetName, date, dateKey, action, endpoint, actorId, preview } = req.body || {};
+  const { actorName, targetName, date, dateKey, action, endpoint, actorId, preview, targetMemberId } = req.body || {};
   if (action === 'unsubscribe' && endpoint) {
     await fetch(`${SB_URL}/rest/v1/rpc/ytb_prune_push_sub`, {
       method: 'POST',
@@ -49,10 +49,14 @@ module.exports = async function handler(req, res) {
     // v51: 게시판 새 글 → 전체 회원·운영진
     title = `💬 YTB 새 글 · ${actorName || '회원'}`;
     body = `${preview || '새 게시글이 올라왔어요.'}`;
+  } else if (action === 'game_day') {
+    // v63: 경기일 아침 6시 알림 → 전체 회원(테스트 시 targetMemberId 지정)
+    title = 'YTB 🏀 ARCHIVE';
+    body = '♡즐거운 농구하는 날♡';
   }
 
   const isDeadline = action === 'deadline_1h' || action === 'deadline_24h';
-  const isBroadcast = action === 'board_post' || isDeadline;
+  const isBroadcast = action === 'board_post' || isDeadline || action === 'game_day';
 
   try {
     const rpcName = isBroadcast ? 'ytb_get_all_push_subs' : 'ytb_get_admin_push_subs';
@@ -69,7 +73,10 @@ module.exports = async function handler(req, res) {
     const allSubs = (rpcJson && rpcJson.subs) || [];
 
     let subs = allSubs;
-    if (action === 'board_post' && actorId) {
+    if (targetMemberId) {
+      // 테스트·지정 발송: 해당 멤버 기기에만
+      subs = allSubs.filter(s => s && s.member_id === targetMemberId);
+    } else if (action === 'board_post' && actorId) {
       // 게시판 새 글: 작성자 본인 기기는 제외
       subs = allSubs.filter(s => s && s.member_id !== actorId);
     } else if (isDeadline && dateKey) {
