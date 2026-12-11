@@ -861,7 +861,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v66</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v67</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -911,7 +911,7 @@
           <img src="ytb-logo.jpg" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         </a>
         <div style="min-width:0;">
-          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v66</span></h1>
+          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v67</span></h1>
           <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
@@ -1127,6 +1127,7 @@
           <span>📅 경기 날짜</span>
           <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             <input type="date" id="recDate" class="input-sm" style="width:auto;">
+            <button class="btn btn-sm" id="btnRecToday" title="오늘 날짜로 이동">오늘</button>
             <button class="btn btn-sm" id="btnToggleLockRec">🔒 확정(잠금)</button>
             <button class="btn btn-primary btn-sm" id="btnSaveRecord">저장</button>
             <button class="btn btn-ghost-danger btn-sm" id="btnAskResetRec">기록 초기화</button>
@@ -1453,6 +1454,14 @@ function formatLocalISO(d) {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
+}
+function getKstTodayISO() {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const pick = (t) => { const p = parts.find(x => x.type === t); return p ? p.value : ""; };
+  const y = pick("year"), m = pick("month"), dd = pick("day");
+  if (y && m && dd) return `${y}-${m}-${dd}`;
+  const kst = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Seoul" }));
+  return formatLocalISO(kst);
 }
 function getNextSaturdayISO() {
   const d = new Date();
@@ -3277,6 +3286,12 @@ document.getElementById("btnAttendThisSun").addEventListener("click", () => {
 
 document.getElementById("recDate").addEventListener("change", (e) => {
   if (e.target.value) { currentRecDate = e.target.value; teamCountMode = null; swapPick = null; renderAll(); }
+});
+document.getElementById("btnRecToday").addEventListener("click", () => {
+  currentRecDate = getKstTodayISO();
+  teamCountMode = null; swapPick = null;
+  renderAll();
+  showToast(`오늘(${currentRecDate})로 맞췄어요`);
 });
 document.getElementById("activeMatchSelect").addEventListener("change", (e) => {
   activeMatchKey = e.target.value;
