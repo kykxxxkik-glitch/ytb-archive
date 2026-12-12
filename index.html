@@ -4657,6 +4657,8 @@ async function performLogin(id, pin) {
     document.getElementById("appShell").style.display = "block";
     renderAll();
     if (typeof boardLoad === "function") boardLoad();
+    // 로그인 시점에 기준 경기일을 다시 맞춰 둔다 (앱을 열어 둔 사이 정오가 지난 경우 포함)
+    if (typeof checkAutoRecDateSwitch === "function") checkAutoRecDateSwitch();
     return true;
   } catch (e) {
     errEl.textContent = "서버 연결 오류: " + e.message;
@@ -4694,6 +4696,10 @@ document.getElementById("btnSyncDb").addEventListener("click", async () => {
 document.getElementById("btnLogout").addEventListener("click", () => {
   localStorage.removeItem("ytb_session");
   currentUser = null;
+  // 다음 로그인은 자동 전환 기준일부터 다시 시작
+  recDateAutoFollow = true;
+  recDatePinnedAt = "";
+  currentRecDate = getActiveGameDateISO();
   if (typeof boardReset === "function") boardReset();
   document.getElementById("appShell").style.display = "none";
   document.getElementById("loginOverlay").style.display = "flex";
