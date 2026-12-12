@@ -1,5 +1,5 @@
 const CACHE = 'ytb-archive-v74';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png?v=74', './icon-512.png?v=74', './ytb-logo.jpg'];
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png?v=74', './icon-512.png?v=74', './icon-192-maskable.png?v=74', './icon-512-maskable.png?v=74', './ytb-logo.jpg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
