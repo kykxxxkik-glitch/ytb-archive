@@ -861,7 +861,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v69</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v70</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -911,7 +911,7 @@
           <img src="ytb-logo.jpg" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         </a>
         <div style="min-width:0;">
-          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v69</span></h1>
+          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v70</span></h1>
           <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
@@ -1495,14 +1495,19 @@ const SB_KEY = "sb_publishable_4x0FdWuvX3d0S4s2IqzblA_vDYZIH5l";
 let currentUser = null; // { id, name, year, role, pin }
 let DB_CACHE = { members: [], state: {}, records: {} };
 
+function sbHeaders(extra) {
+  return Object.assign({
+    "apikey": SB_KEY,
+    "Authorization": `Bearer ${SB_KEY}`,
+    "Content-Type": "application/json"
+  }, extra || {});
+}
+
 async function sbRpc(fnName, payload = {}) {
   const res = await fetch(`${SB_URL}/rest/v1/rpc/${fnName}`, {
     method: "POST",
-    headers: {
-      "apikey": SB_KEY,
-      "Authorization": `Bearer ${SB_KEY}`,
-      "Content-Type": "application/json"
-    },
+    cache: "no-store",
+    headers: sbHeaders(),
     body: JSON.stringify(payload)
   });
   if (!res.ok) throw new Error("서버 통신 오류 (" + res.status + ")");
@@ -3600,7 +3605,39 @@ function wrapCanvasLines(ctx, text, maxW) {
   return lines;
 }
 
-document.getElementById("btnBuildSummary").addEventListener("click", () => {
+/* ============================================================
+   🔄 레포트 갱신 — v70
+   레포트 버튼을 누를 때마다 화면 메모리 상태만 쓰지 않고,
+   최신 서버 기록(경기·출석·팀 구성)과 최신 게시판 사진을 새로 받아온 뒤 만든다.
+   ============================================================ */
+async function refreshReportData() {
+  if (!currentUser) return false;
+  try {
+    const res = isViewer()
+      ? await sbRpc("ytb_guest_view", {})
+      : await sbRpc("ytb_login", { p_id: currentUser.id, p_pin: currentUser.pin });
+    if (!res || !res.ok) throw new Error((res && res.error) || "서버 응답 없음");
+    DB_CACHE = {
+      members: res.members || [],
+      state: res.state || {},
+      records: res.records || {}
+    };
+    if (res.user && res.user.role) currentUser.role = res.user.role;
+    if (typeof boardLoad === "function") await boardLoad();
+    return true;
+  } catch (e) {
+    console.warn("[레포트] 최신 데이터 갱신 실패", e);
+    return false;
+  }
+}
+
+async function buildReportText(opts) {
+  const o = Object.assign({ refresh: true }, opts || {});
+  let refreshed = false;
+  if (o.refresh) {
+    refreshed = await refreshReportData();
+    if (refreshed) renderAll();
+  }
   const article = buildArticleData();
   const { standings, champText, finalsText, gameLogs, pStats, coldCount } = article;
   const top3 = pStats.slice(0, 3);
@@ -3631,22 +3668,40 @@ document.getElementById("btnBuildSummary").addEventListener("click", () => {
     lines.push("");
     lines.push(`💬 한줄평: ${comment}`);
   }
-  document.getElementById("recSummaryPre").textContent = lines.join("\n");
+  const text = lines.join("\n");
+  document.getElementById("recSummaryPre").textContent = text;
+  return { refreshed, text };
+}
+
+document.getElementById("btnBuildSummary").addEventListener("click", async () => {
+  const btn = document.getElementById("btnBuildSummary");
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "최신 기록 불러오는 중...";
+  try {
+    const res = await buildReportText({ refresh: true });
+    showToast(res.refreshed ? "✅ 최신 기록·사진으로 업데이트했어요" : "최신 데이터를 못 받아와 화면 기록으로 만들었어요");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
 });
 
 async function loadBoardImages(urls) {
-  const loaded = [];
+  const imgs = [];
+  let failed = 0;
   for (const url of (urls || []).slice(0, 4)) {
     const img = await new Promise((resolve) => {
       const el = new Image();
       el.crossOrigin = "anonymous";
       el.onload = () => resolve(el);
-      el.onerror = () => resolve(null);
+      el.onerror = () => { console.warn("[1시트] 사진 로드 실패", url); resolve(null); };
       el.src = url + (url.includes("?") ? "&" : "?") + "t=" + Date.now();
     });
-    if (img) loaded.push(img);
+    if (img) imgs.push(img);
+    else failed++;
   }
-  return loaded;
+  return { imgs, failed };
 }
 
 async function findWeeklyBoardPhotos(dateStr) {
@@ -3654,33 +3709,67 @@ async function findWeeklyBoardPhotos(dateStr) {
   const [y, m, d] = dateStr.split("-").map(Number);
   const mPat = m < 10 ? `0?${m}` : `${m}`;
   const dPat = d < 10 ? `0?${d}` : `${d}`;
+  const out = { wkNum, champImgs: [], groupImgs: [], champPost: null, groupPost: null, champFallback: false, requested: 0, loaded: 0, failed: 0, error: "" };
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/ytb_board_list`, {
+    const res = await fetch(`${SB_URL}/rest/v1/rpc/ytb_board_list`, {
       method: "POST",
+      cache: "no-store",
       headers: sbHeaders(),
       body: JSON.stringify({})
     });
+    if (!res.ok) {
+      out.error = `게시판을 불러오지 못했어요 (${res.status})`;
+      console.warn("[1시트] 게시판 조회 실패", res.status);
+      return out;
+    }
     const data = await res.json();
-    const posts = Array.isArray(data?.posts) ? data.posts : [];
+    const posts = (Array.isArray(data?.posts) ? data.posts : [])
+      .slice()
+      .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
     const wkRe = new RegExp(`(?:^|[^a-zA-Z0-9])w\\s*${wkNum}(?:[^0-9]|$)`, "i");
     const dateRe = new RegExp(`(?:^|[^0-9])(?:${y}[-./])?${mPat}\\s*[/.월-]\\s*${dPat}(?:\\s*일)?(?:[^0-9]|$)`);
+    const hasImgs = p => Array.isArray(p.images) && p.images.length > 0;
+    const onWeek = txt => wkRe.test(txt) || dateRe.test(txt);
+    // 우승 / 우승팀 모두 인정, 단체·전체 사진은 따로
     const champPost = posts.find(p => {
       const txt = String(p.content || "");
-      const imgs = Array.isArray(p.images) ? p.images : [];
-      return imgs.length > 0 && /우승팀/.test(txt) && (wkRe.test(txt) || dateRe.test(txt));
+      return hasImgs(p) && /우승/.test(txt) && onWeek(txt);
     });
     const groupPost = posts.find(p => {
       const txt = String(p.content || "");
-      const imgs = Array.isArray(p.images) ? p.images : [];
-      return imgs.length > 0 && /(?:전체|단체)/.test(txt) && !/우승팀/.test(txt) && (wkRe.test(txt) || dateRe.test(txt));
+      return hasImgs(p) && /(?:전체|단체)/.test(txt) && !/우승/.test(txt) && onWeek(txt);
     });
-    const [champImgs, groupImgs] = await Promise.all([
-      champPost ? loadBoardImages(champPost.images) : Promise.resolve([]),
-      groupPost ? loadBoardImages(groupPost.images) : Promise.resolve([])
+    // 마지막 수단: '우승' 표기가 없는 날짜만 맞는 사진 글
+    let champPick = champPost || null;
+    let champFallback = false;
+    if (!champPick) {
+      champPick = posts.find(p => {
+        const txt = String(p.content || "");
+        return hasImgs(p) && !/(?:전체|단체)/.test(txt) && onWeek(txt);
+      });
+      if (champPick) champFallback = true;
+    }
+    out.champPost = champPick || null;
+    out.champFallback = champFallback;
+    out.groupPost = groupPost || null;
+    const [champ, group] = await Promise.all([
+      champPick ? loadBoardImages(champPick.images) : Promise.resolve({ imgs: [], failed: 0 }),
+      groupPost ? loadBoardImages(groupPost.images) : Promise.resolve({ imgs: [], failed: 0 })
     ]);
-    return { wkNum, champImgs, groupImgs };
+    out.champImgs = champ.imgs;
+    out.groupImgs = group.imgs;
+    out.requested = (champPick ? champPick.images.length : 0) + (groupPost ? groupPost.images.length : 0);
+    out.loaded = champ.imgs.length + group.imgs.length;
+    out.failed = champ.failed + group.failed;
+    if (out.requested > out.loaded) out.error = `사진 ${out.requested}장 중 ${out.loaded}장만 불러왔어요`;
+    if (!champPick) out.error = out.error || `게시판에 이 주(날짜) 우승팀 사진 글이 없어요`;
+    if (champFallback) console.log("[1시트] '우승' 표기 없는 날짜만 맞는 사진 글을 우승팀 사진으로 사용", champPick.content);
+    console.log("[1시트] 게시판 사진", { wkNum, champ: out.champImgs.length, group: out.groupImgs.length, fallback: champFallback, error: out.error });
+    return out;
   } catch (e) {
-    return { wkNum, champImgs: [], groupImgs: [] };
+    out.error = "사진을 불러오지 못했어요: " + e.message;
+    console.warn("[1시트] 게시판 사진 조회 실패", e);
+    return out;
   }
 }
 
@@ -3749,16 +3838,51 @@ function drawPhotoSection(ctx, title, layouts, sectionH, y, W) {
   return y + sectionH;
 }
 
-document.getElementById("btnExportSheet").addEventListener("click", async () => {
-  showToast("1시트 기사 생성 중...");
+/* 사진이 없거나 못 불러왔을 때 자리를 비워 두지 않고 이유를 보여 준다 */
+function drawPhotoPlaceholder(ctx, title, y, W, msg, sub) {
+  const boxH = 220;
+  ctx.fillStyle = "#1c1917";
+  ctx.font = "bold 28px Pretendard, sans-serif";
+  ctx.fillText(title, 48, y);
+  ctx.fillRect(48, y + 18, W - 96, 3);
+  const top = y + 56;
+  ctx.save();
+  ctx.strokeStyle = "#c9bfae";
+  ctx.lineWidth = 3;
+  ctx.setLineDash([12, 10]);
+  ctx.beginPath();
+  ctx.roundRect(48, top, W - 96, boxH, 14);
+  ctx.stroke();
+  ctx.restore();
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#8a8177";
+  ctx.font = "bold 26px Pretendard, sans-serif";
+  ctx.fillText("📷 " + msg, W / 2, top + boxH / 2 - 4);
+  if (sub) {
+    ctx.font = "20px Pretendard, sans-serif";
+    ctx.fillText(sub, W / 2, top + boxH / 2 + 32);
+  }
+  ctx.textAlign = "left";
+  return top + boxH + 34;
+}
+
+async function buildReportSheet(opts) {
+  const o = Object.assign({ refresh: true, download: true }, opts || {});
+  let refreshed = false;
+  if (o.refresh) {
+    refreshed = await refreshReportData();
+    if (refreshed) renderAll();
+  }
   const article = buildArticleData();
   const { standings, champText, finalsText, gameLogs, pStats, coldCount } = article;
-  const { wkNum, champImgs, groupImgs } = await findWeeklyBoardPhotos(currentRecDate);
+  const photos = await findWeeklyBoardPhotos(currentRecDate);
+  const { wkNum, champImgs, groupImgs } = photos;
 
   const W = 1080;
   const contentW = W - 96;
   const champPhoto = computePhotoLayout(champImgs, contentW);
   const groupPhoto = computePhotoLayout(groupImgs, contentW);
+  const champSectionH = champPhoto.layouts.length ? champPhoto.sectionH : 56 + 220 + 34;
 
   // 💬 한줄평(소회) — 캔버스 폭에 맞춰 줄바꿈
   const commentText = buildMatchComment(article);
@@ -3771,7 +3895,7 @@ document.getElementById("btnExportSheet").addEventListener("click", async () => 
   const rowH = 44;
   const gameRows = Math.max(1, gameLogs.length);
   const statRows = Math.max(1, top3.length);
-  const H = 820 + champPhoto.sectionH + (groupPhoto.sectionH ? groupPhoto.sectionH + 26 : 0) + standings.length * 46 + gameRows * 40 + statRows * rowH + (commentBoxH ? commentBoxH + 26 : 0);
+  const H = 820 + champSectionH + (groupPhoto.sectionH ? groupPhoto.sectionH + 26 : 0) + standings.length * 46 + gameRows * 40 + statRows * rowH + (commentBoxH ? commentBoxH + 26 : 0);
 
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -3812,8 +3936,12 @@ document.getElementById("btnExportSheet").addEventListener("click", async () => 
 
   let y = 372;
 
-  // Weekly Champion Photo Section
-  y = drawPhotoSection(ctx, `W${wkNum} 우승팀 사진`, champPhoto.layouts, champPhoto.sectionH, y, W);
+  // Weekly Champion Photo Section (없으면 안내 박스)
+  y = champPhoto.layouts.length
+    ? drawPhotoSection(ctx, `W${wkNum} 우승팀 사진`, champPhoto.layouts, champPhoto.sectionH, y, W)
+    : drawPhotoPlaceholder(ctx, `W${wkNum} 우승팀 사진`, y, W,
+        photos.requested > 0 ? "우승팀 사진을 불러오지 못했어요" : "우승팀 사진 없음",
+        photos.error || `게시판에 '${currentRecDate.slice(5).replace("-", "/")} 우승팀' 사진을 올린 뒤 다시 발행해 주세요`);
 
   // Standings Section
   ctx.fillStyle = "#1c1917";
@@ -3946,8 +4074,31 @@ document.getElementById("btnExportSheet").addEventListener("click", async () => 
   link.href = dataUrl;
   link.download = `tonong-report-${currentRecDate}.png`;
   document.getElementById("reportPreviewWrap").style.display = "block";
-  link.click();
-  showToast("1시트 기사 리포트 생성됨!");
+  if (o.download) link.click();
+  return { dataUrl, refreshed, photos, width: W, height: H };
+}
+
+document.getElementById("btnExportSheet").addEventListener("click", async () => {
+  const btn = document.getElementById("btnExportSheet");
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "최신 기록·사진 불러오는 중...";
+  showToast("최신 기록·사진 불러오는 중...");
+  try {
+    const res = await buildReportSheet({ refresh: true, download: true });
+    const p = res.photos;
+    if (p.champImgs.length > 0) {
+      showToast(res.refreshed ? `✅ 최신 기록·사진으로 업데이트했어요 (우승팀 사진 ${p.champImgs.length}장)` : `우승팀 사진 ${p.champImgs.length}장으로 만들었어요 (서버 갱신 실패)`);
+    } else {
+      showToast("⚠️ " + (p.error || "우승팀 사진을 찾지 못했어요 — 게시판 사진을 확인해 주세요"));
+    }
+  } catch (e) {
+    console.warn("[1시트] 생성 실패", e);
+    showToast("1시트 생성 실패: " + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = label;
+  }
 });
 
 
