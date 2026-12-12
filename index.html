@@ -861,7 +861,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v71</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v72</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -911,7 +911,7 @@
           <img src="ytb-logo.jpg" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         </a>
         <div style="min-width:0;">
-          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v71</span></h1>
+          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v72</span></h1>
           <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
@@ -1474,6 +1474,121 @@ function getKstTodayISO() {
   const kst = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Seoul" }));
   return formatLocalISO(kst);
 }
+/* ============================================================
+   🇰🇷 대한민국 공휴일 (2026~2028) — 경기일 판정 기준 (v72)
+   「관공서의 공휴일에 관한 규정」[시행 2026.5.11] 기준.
+   · 2026.5.1부터 노동절(5/1), 2026.5.11부터 제헌절(7/17)이 공휴일로 편입됐다.
+   · 대체공휴일은 국경일(삼일절·제헌절·광복절·개천절·한글날), 부처님오신날,
+     노동절, 어린이날, 성탄절이 주말과 겹칠 때와, 설·추석 연휴가 일요일과
+     겹칠 때, 공휴일끼리 평일에서 겹칠 때만 생긴다.
+     (신정·현충일·선거일은 대체공휴일 없음)
+   · 날짜를 고칠 일이 생기면 이 표만 고치면 전체 탭에 함께 반영된다.
+   ============================================================ */
+const KR_HOLIDAYS = {
+  // 2026
+  "2026-01-01": "신정",
+  "2026-02-16": "설 연휴", "2026-02-17": "설날", "2026-02-18": "설 연휴",
+  "2026-03-01": "삼일절", "2026-03-02": "삼일절 대체휴일",
+  "2026-05-01": "노동절",
+  "2026-05-05": "어린이날",
+  "2026-05-24": "부처님오신날", "2026-05-25": "부처님오신날 대체휴일",
+  "2026-06-03": "전국동시지방선거일",
+  "2026-06-06": "현충일",
+  "2026-07-17": "제헌절",
+  "2026-08-15": "광복절", "2026-08-17": "광복절 대체휴일",
+  "2026-09-24": "추석 연휴", "2026-09-25": "추석", "2026-09-26": "추석 연휴",
+  "2026-10-03": "개천절", "2026-10-05": "개천절 대체휴일",
+  "2026-10-09": "한글날",
+  "2026-12-25": "성탄절",
+  // 2027
+  "2027-01-01": "신정",
+  "2027-02-06": "설 연휴", "2027-02-07": "설날", "2027-02-08": "설 연휴", "2027-02-09": "설날 대체휴일",
+  "2027-03-01": "삼일절",
+  "2027-05-01": "노동절", "2027-05-03": "노동절 대체휴일",
+  "2027-05-05": "어린이날",
+  "2027-05-13": "부처님오신날",
+  "2027-06-06": "현충일",
+  "2027-07-17": "제헌절", "2027-07-19": "제헌절 대체휴일",
+  "2027-08-15": "광복절", "2027-08-16": "광복절 대체휴일",
+  "2027-09-14": "추석 연휴", "2027-09-15": "추석", "2027-09-16": "추석 연휴",
+  "2027-10-03": "개천절", "2027-10-04": "개천절 대체휴일",
+  "2027-10-09": "한글날", "2027-10-11": "한글날 대체휴일",
+  "2027-12-25": "성탄절", "2027-12-27": "성탄절 대체휴일",
+  // 2028
+  "2028-01-01": "신정",
+  "2028-01-26": "설 연휴", "2028-01-27": "설날", "2028-01-28": "설 연휴",
+  "2028-03-01": "삼일절",
+  "2028-04-12": "국회의원선거일",
+  "2028-05-01": "노동절",
+  "2028-05-02": "부처님오신날",
+  "2028-05-05": "어린이날",
+  "2028-06-06": "현충일",
+  "2028-07-17": "제헌절",
+  "2028-08-15": "광복절",
+  "2028-10-02": "추석 연휴", "2028-10-03": "추석·개천절", "2028-10-04": "추석 연휴", "2028-10-05": "개천절 대체휴일",
+  "2028-10-09": "한글날",
+  "2028-12-25": "성탄절"
+};
+const KR_WEEKDAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
+
+function getKstNowInfo(nowInput) {
+  // KST는 UTC+9 고정(서머타임 없음) — 기기 시간대와 상관없이 같은 값이 나온다
+  const base = nowInput ? new Date(nowInput) : new Date();
+  const t = new Date(base.getTime() + 9 * 3600 * 1000);
+  if (isNaN(t.getTime())) {
+    const iso = getKstTodayISO();
+    return { iso, hour: 0, minute: 0, minutes: 0 };
+  }
+  const y = t.getUTCFullYear();
+  const m = String(t.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(t.getUTCDate()).padStart(2, "0");
+  const hour = t.getUTCHours();
+  const minute = t.getUTCMinutes();
+  return { iso: `${y}-${m}-${d}`, hour, minute, minutes: hour * 60 + minute };
+}
+function isoWeekday(iso) {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
+function isoAddDays(iso, days) {
+  const [y, m, d] = iso.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  const yy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(dt.getUTCDate()).padStart(2, "0");
+  return `${yy}-${mm}-${dd}`;
+}
+function getKrHolidayName(iso) {
+  return KR_HOLIDAYS[iso] || "";
+}
+// 경기일 = 토요일 · 일요일 · 대한민국 공휴일(대체공휴일 포함)
+function isGameDayISO(iso) {
+  if (!iso) return false;
+  const day = isoWeekday(iso);
+  return day === 6 || day === 0 || !!KR_HOLIDAYS[iso];
+}
+/* 경기일 정오 기준 자동 전환 (v72)
+   · 오늘이 경기일이고 KST 12:00 이전  → 오늘
+   · 오늘이 경기일이고 KST 12:00 이후  → 내일부터 가장 가까운 경기일
+   · 오늘이 경기일이 아니면          → 오늘부터 가장 가까운 경기일(주중 공휴일 포함) */
+function getActiveGameDateISO(nowInput) {
+  const info = getKstNowInfo(nowInput);
+  const todayISO = info.iso;
+  let cursor = todayISO;
+  if (isGameDayISO(todayISO) && info.minutes >= 12 * 60) cursor = isoAddDays(todayISO, 1);
+  for (let i = 0; i < 120; i++) {
+    if (isGameDayISO(cursor)) return cursor;
+    cursor = isoAddDays(cursor, 1);
+  }
+  return cursor;
+}
+function getActiveGameDateLabel(iso) {
+  if (!iso) return "";
+  const dayName = KR_WEEKDAY_NAMES[isoWeekday(iso)] || "";
+  const holiday = getKrHolidayName(iso);
+  return holiday ? `${dayName}요일 · ${holiday}` : `${dayName}요일`;
+}
+
 function getNextSaturdayISO() {
   const d = new Date();
   const day = d.getDay();
@@ -1488,7 +1603,12 @@ function getNextSundayISO() {
   d.setDate(d.getDate() + diff);
   return formatLocalISO(d);
 }
-let currentRecDate = getNextSaturdayISO();
+// 기본 경기 날짜: 경기일 정오 기준 자동 전환 (v72)
+let currentRecDate = getActiveGameDateISO();
+// 날짜 자동 추종 상태 — 사용자가 직접 날짜를 고르면 그 날짜를 유지하고,
+// 다음 경기 사이클(정오 전환)이 오면 다시 자동 추종으로 돌아간다.
+let recDateAutoFollow = true;
+let recDatePinnedAt = "";
 
 const SB_URL = "https://brrxpeonsybhsygrvgnj.supabase.co";
 const SB_KEY = "sb_publishable_4x0FdWuvX3d0S4s2IqzblA_vDYZIH5l";
@@ -1691,10 +1811,8 @@ function renderHeaderAndSummary() {
   const attDateEl = document.getElementById("attendDate");
   if (attDateEl) {
     attDateEl.value = currentRecDate;
-    const dObj = new Date(currentRecDate + "T00:00:00");
-    const dayNames = ["일", "월", "화", "수", "목", "금", "토"];
-    const dayStr = isNaN(dObj.getTime()) ? "" : dayNames[dObj.getDay()];
-    document.getElementById("attendDateDay").textContent = dayStr ? `${dayStr}요일` : "";
+    const dayLabel = getActiveGameDateLabel(currentRecDate);
+    document.getElementById("attendDateDay").textContent = dayLabel;
     const savedRec = loadRecord(currentRecDate);
     const stEl = document.getElementById("attendDateStatus");
     if (savedRec && savedRec.attIds && savedRec.attIds.length > 0) {
@@ -1757,16 +1875,11 @@ function makeMemberCard(m, isGuest) {
 }
 
 function getVoteDeadlineForDate(dateStr) {
-  const base = dateStr ? new Date(dateStr + "T00:00:00+09:00") : new Date();
-  const day = base.getDay();
-  const isSun = day === 0;
-  const diff = (day === 6 || day === 0) ? -1 : (5 - day);
-  const dl = new Date(base.getTime() + diff * 86400000);
-  const y = dl.getFullYear();
-  const m = String(dl.getMonth() + 1).padStart(2, "0");
-  const d = String(dl.getDate()).padStart(2, "0");
-  const dlDayLabel = isSun ? "토" : "금";
-  return { iso: `${y}-${m}-${d}`, dlDayLabel, target: new Date(`${y}-${m}-${d}T12:00:00+09:00`) };
+  // 경기 전날 12:00 KST 마감 (토요일 경기 → 금요일, 일요일·평일 공휴일 경기 → 전날)
+  const baseISO = dateStr || getKstNowInfo().iso;
+  const prevISO = isoAddDays(baseISO, -1);
+  const dlDayLabel = KR_WEEKDAY_NAMES[isoWeekday(prevISO)] || "";
+  return { iso: prevISO, dlDayLabel, target: new Date(`${prevISO}T12:00:00+09:00`) };
 }
 
 function updateVoteCountdown() {
@@ -1797,7 +1910,7 @@ function updateVoteCountdown() {
   if (diff < 86400000) card.classList.add("urgent");
   labelEl.textContent = `⏰ ${currentRecDate} 출석 투표 마감까지`;
   timerEl.textContent = (days > 0 ? `D-${days} · ` : "") + `${hrs}:${mins}:${secs}`;
-  subEl.textContent = `매주 ${dlDayLabel}요일 정오 마감 (${iso} 12:00)`;
+  subEl.textContent = `경기 전날(${dlDayLabel}요일) 정오 마감 (${iso} 12:00)`;
 }
 
 setInterval(updateVoteCountdown, 1000);
@@ -2818,8 +2931,10 @@ function renderLeaders() {
   const dateSel = document.getElementById("leaderDateSelect");
   if (dateSel) {
     if (leaderDateFilter !== "all" && !allDates.includes(leaderDateFilter)) leaderDateFilter = "all";
+    // 자동 전환된 현재 경기일도 골라 볼 수 있게 목록에 넣는다 (저장된 기록 집계는 그대로)
+    const selDates = allDates.includes(currentRecDate) ? allDates.slice() : [currentRecDate, ...allDates].sort().reverse();
     dateSel.innerHTML = `<option value="all" ${leaderDateFilter === "all" ? "selected" : ""}>기간 누적 (${periodLabels[leaderPeriod]})</option>` +
-      allDates.map(d => `<option value="${d}" ${leaderDateFilter === d ? "selected" : ""}>${d} 일자 기록</option>`).join("");
+      selDates.map(d => `<option value="${d}" ${leaderDateFilter === d ? "selected" : ""}>${d} 일자 기록${d === currentRecDate ? " (현재 경기일)" : ""}</option>`).join("");
   }
   updateRestoreButtons();
 
@@ -3278,9 +3393,34 @@ function applyBulkNames(replaceMode) {
 document.getElementById("btnBulkReplace").addEventListener("click", () => applyBulkNames(true));
 document.getElementById("btnBulkAdd").addEventListener("click", () => applyBulkNames(false));
 
+// 사용자가 날짜를 직접 고르면 그 날짜를 붙잡아 둔다 — 데이터 새로고침에도 덮어쓰지 않고,
+// 다음 경기 사이클(경기일 정오 전환)이 오면 다시 자동 추종으로 돌아간다.
+function pinRecDateToUserChoice() {
+  recDateAutoFollow = false;
+  recDatePinnedAt = getActiveGameDateISO();
+}
+function checkAutoRecDateSwitch() {
+  if (!currentUser) return;
+  const activeISO = getActiveGameDateISO();
+  if (!recDateAutoFollow) {
+    if (recDatePinnedAt && activeISO === recDatePinnedAt) return;
+    recDateAutoFollow = true;
+    recDatePinnedAt = "";
+  }
+  if (activeISO === currentRecDate) return;
+  currentRecDate = activeISO;
+  teamCountMode = null; swapPick = null;
+  renderAll();
+  showToast(`정오가 지나 ${currentRecDate} 경기일로 자동 전환했어요`);
+}
+setInterval(checkAutoRecDateSwitch, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkAutoRecDateSwitch(); });
+window.addEventListener("focus", () => checkAutoRecDateSwitch());
+
 document.getElementById("attendDate").addEventListener("change", (e) => {
   if (e.target.value) {
     currentRecDate = e.target.value;
+    pinRecDateToUserChoice();
     teamCountMode = null; swapPick = null;
     const recDateEl = document.getElementById("recDate");
     if (recDateEl) recDateEl.value = currentRecDate;
@@ -3289,6 +3429,7 @@ document.getElementById("attendDate").addEventListener("change", (e) => {
 });
 document.getElementById("btnAttendThisSat").addEventListener("click", () => {
   currentRecDate = getNextSaturdayISO();
+  pinRecDateToUserChoice();
   teamCountMode = null; swapPick = null;
   const recDateEl = document.getElementById("recDate");
   if (recDateEl) recDateEl.value = currentRecDate;
@@ -3297,6 +3438,7 @@ document.getElementById("btnAttendThisSat").addEventListener("click", () => {
 });
 document.getElementById("btnAttendThisSun").addEventListener("click", () => {
   currentRecDate = getNextSundayISO();
+  pinRecDateToUserChoice();
   teamCountMode = null; swapPick = null;
   const recDateEl = document.getElementById("recDate");
   if (recDateEl) recDateEl.value = currentRecDate;
@@ -3305,10 +3447,11 @@ document.getElementById("btnAttendThisSun").addEventListener("click", () => {
 });
 
 document.getElementById("recDate").addEventListener("change", (e) => {
-  if (e.target.value) { currentRecDate = e.target.value; teamCountMode = null; swapPick = null; renderAll(); }
+  if (e.target.value) { currentRecDate = e.target.value; pinRecDateToUserChoice(); teamCountMode = null; swapPick = null; renderAll(); }
 });
 document.getElementById("btnRecToday").addEventListener("click", () => {
   currentRecDate = getKstTodayISO();
+  pinRecDateToUserChoice();
   teamCountMode = null; swapPick = null;
   renderAll();
   showToast(`오늘(${currentRecDate})로 맞췄어요`);
