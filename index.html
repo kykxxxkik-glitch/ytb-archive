@@ -861,7 +861,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v67</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v68</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -911,7 +911,7 @@
           <img src="ytb-logo.jpg" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         </a>
         <div style="min-width:0;">
-          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v67</span></h1>
+          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v68</span></h1>
           <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
@@ -2847,8 +2847,8 @@ function renderLeaders() {
   const scopeTitle = leaderDateFilter !== "all" ? `${leaderDateFilter} 경기` : `${periodLabels[leaderPeriod]} ${dates.length}회 경기`;
   document.getElementById("leadersSummaryTitle").textContent = `${scopeTitle} 반영`;
   document.getElementById("leadersSummarySub").textContent = leaderDateFilter !== "all"
-    ? "선택한 날짜의 선수별 득점·2P·3P·승패"
-    : (leaderMode === "avg" ? "경기일당 평균 득점 + 누적 승·패 · +/-" : "전체 누적 득점 + 누적 승·패 · +/-");
+    ? "선택한 날짜의 선수별 득점·2P·3P·승패 (2P·3P는 점수 환산)"
+    : (leaderMode === "avg" ? "경기일당 평균 득점·2P·3P 점수 + 누적 승·패 · +/-" : "전체 누적 득점·2P·3P 점수 + 누적 승·패 · +/-");
   document.getElementById("topScorerPeriodBadge").textContent = leaderDateFilter !== "all" ? leaderDateFilter : periodLabels[leaderPeriod];
   document.getElementById("topAttPeriodBadge").textContent = leaderDateFilter !== "all" ? leaderDateFilter : periodLabels[leaderPeriod];
 
@@ -2862,10 +2862,13 @@ function renderLeaders() {
     .filter(r => r && (!q || r.name.toLowerCase().includes(q)));
 
   const useSum = leaderDateFilter !== "all" || leaderMode === "sum";
+  // 2P·3P는 저장값이 슛 개수이므로 표시용으로 점수 환산(×2, ×3)
+  const shotScore = (r, key) => (key === "fg2" ? r.fg2 * 2 : r.fg3 * 3);
   const metricVal = (r, key) => {
     if (key === "gp") return r.gp;
     if (key === "wins") return r.wins;
     if (key === "pm") return useSum ? r.pm : (r.pm / r.gp);
+    if (key === "fg2" || key === "fg3") return useSum ? shotScore(r, key) : (shotScore(r, key) / r.gp);
     return useSum ? r[key] : (r[key] / r.gp);
   };
   rows.sort((a, b) => metricVal(b, leaderSort) - metricVal(a, leaderSort) || b.pts - a.pts);
@@ -2878,7 +2881,7 @@ function renderLeaders() {
     const fmtPm = (v) => (v > 0 ? "+" : "") + (useSum ? String(v) : v.toFixed(1));
     table.innerHTML = `
       <thead>
-        <tr><th>선수</th><th>일</th><th>승-패</th><th>+/-</th><th>2P</th><th>3P</th><th>득점</th></tr>
+        <tr><th>선수</th><th>일</th><th>승-패</th><th>+/-</th><th>2P점</th><th>3P점</th><th>득점</th></tr>
       </thead>
       <tbody>
         ${rows.map((r, i) => `
@@ -3472,7 +3475,7 @@ document.getElementById("btnBuildSummary").addEventListener("click", () => {
   if (top3.length) {
     lines.push("");
     lines.push("[득점 순위 TOP 3]");
-    top3.forEach((p, idx) => lines.push(`${idx === 0 ? "👑 1위(득점왕)" : (idx + 1) + "위"} ${p.name}${p.senior ? "♡" : ""}: ${p.pts}점 (2P ${p.fg2} · 3P ${p.fg3})`));
+    top3.forEach((p, idx) => lines.push(`${idx === 0 ? "👑 1위(득점왕)" : (idx + 1) + "위"} ${p.name}${p.senior ? "♡" : ""}: ${p.pts}점 (2P ${p.fg2 * 2}점 · 3P ${p.fg3 * 3}점)`));
   }
   document.getElementById("recSummaryPre").textContent = lines.join("\n");
 });
@@ -3735,8 +3738,8 @@ document.getElementById("btnExportSheet").addEventListener("click", async () => 
       ctx.fillText(`${rankTag}  ${p.name}${p.senior ? " ♡" : ""}`, 56, y);
       ctx.fillStyle = "#1c1917";
       ctx.font = "23px JetBrains Mono, monospace";
-      ctx.fillText(String(p.fg2), 548, y);
-      ctx.fillText(String(p.fg3), 698, y);
+      ctx.fillText(String(p.fg2 * 2), 548, y);
+      ctx.fillText(String(p.fg3 * 3), 698, y);
       ctx.fillStyle = "#e05a1b";
       ctx.font = "bold 23px JetBrains Mono, monospace";
       ctx.fillText(`${p.pts}점`, 846, y);
