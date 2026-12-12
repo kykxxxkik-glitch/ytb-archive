@@ -92,10 +92,12 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
+    gap: 6px 8px;
     position: relative;
     z-index: 1;
   }
+  /* 공휴일 주에는 배지가 길어져 좁은 화면에서 배지만 다음 줄로 내려간다 */
+  .header-top.wk-wrap { flex-wrap: wrap; }
   .brand-title {
     font-family: 'Do Hyeon', 'Pretendard', sans-serif;
     font-size: clamp(15px, 4.1vw, 22px);
@@ -116,6 +118,7 @@
     padding: 5px 11px;
     text-align: left;
     flex-shrink: 0;
+    margin-left: auto;
     color: #ffffff;
     font-family: 'JetBrains Mono', monospace;
     font-size: 11px;
@@ -125,6 +128,11 @@
   .wk-title { font-weight: 800; color: #fde68a; font-size: 11.5px; }
   .wk-row { white-space: nowrap; color: rgba(255, 255, 255, 0.92); }
   .wk-row strong { color: #ffffff; font-weight: 700; }
+  .wk-row.wk-hol { color: #fde68a; }
+  @media (max-width: 400px) {
+    .count-pill.wk-wide { font-size: 10px; padding: 4px 9px; }
+    .count-pill.wk-wide .wk-title { font-size: 10.5px; }
+  }
 
   .nav-tabs {
     position: sticky;
@@ -861,7 +869,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v72</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v73</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -911,14 +919,13 @@
           <img src="ytb-logo.jpg" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         </a>
         <div style="min-width:0;">
-          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v72</span></h1>
+          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v73</span></h1>
           <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
-      <div class="count-pill" id="hdrWeekendPill" title="이번 주 토/일 참석자 수">
+      <div class="count-pill" id="hdrWeekendPill" title="이번 주 경기일(토·일·공휴일) 참석자 수">
         <div class="wk-title" id="hdrWeekNum">W-</div>
-        <div class="wk-row" id="hdrSatRow">&nbsp;</div>
-        <div class="wk-row" id="hdrSunRow">&nbsp;</div>
+        <div class="wk-rows" id="hdrWeekRows"></div>
       </div>
     </div>
     <div class="user-bar">
@@ -1778,6 +1785,60 @@ function getISOWeekNumber(isoDate) {
   return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
 }
 
+/* 상단 주간 참석현황 위젯 (v73)
+   · 기준 주 = currentRecDate(오늘 이후일 때) 또는 오늘 → 그 주의 월~일
+   · 그 주의 경기일(토·일·평일 공휴일)을 날짜순으로 모두 표시
+   · 이미 지난 날짜는 숨기고, 토요일은 경기 시작(09시) 이후 숨긴다(기존과 동일)
+   · 그 주에 평일 공휴일이 있으면 날짜(요일·공휴일) 표기로 바꾼다 */
+function getIsoWeekMonday(iso) {
+  const wd = isoWeekday(iso);
+  return isoAddDays(iso, -(wd === 0 ? 6 : wd - 1));
+}
+function getKrHolidayShortName(name) {
+  return String(name || "").replace(" 대체휴일", " 대체").replace(" 연휴", "연휴");
+}
+function getHeaderGameDayRows(nowInput) {
+  const info = getKstNowInfo(nowInput);
+  const todayISO = info.iso;
+  const { sat, showSat } = getWeekendHeaderTargets(nowInput);
+  const anchorISO = (currentRecDate && currentRecDate >= todayISO) ? currentRecDate : todayISO;
+  const mondayISO = getIsoWeekMonday(anchorISO);
+  const days = [];
+  let hasWeekdayHoliday = false;
+  for (let i = 0; i < 7; i++) {
+    const iso = isoAddDays(mondayISO, i);
+    const holiday = getKrHolidayName(iso);
+    if (i <= 4 && holiday) hasWeekdayHoliday = true;
+    if (!isGameDayISO(iso)) continue;
+    days.push({ iso, holiday });
+  }
+  const weekStartISO = mondayISO;
+  const weekEndISO = isoAddDays(mondayISO, 6);
+  const weekIsPast = weekEndISO < todayISO;
+  const rows = days.filter(({ iso }) => {
+    if (!weekIsPast && iso < todayISO) return false;
+    if (iso === sat.iso && !showSat) return false;
+    return true;
+  });
+  return { weekNum: getISOWeekNumber(weekStartISO), rows, hasWeekdayHoliday, todayISO, weekStartISO, weekEndISO };
+}
+
+function buildHeaderRowsHTML(rows, hasWeekdayHoliday, countForDate) {
+  if (!rows.length) return '<div class="wk-row">&nbsp;</div>';
+  return rows.map(({ iso, holiday }) => {
+    const n = countForDate(iso);
+    if (!hasWeekdayHoliday) {
+      const label = isoWeekday(iso) === 6 ? "토" : "일";
+      return `<div class="wk-row">${label} : <strong>${n}명</strong></div>`;
+    }
+    const [, mm, dd] = iso.split("-");
+    const wdName = KR_WEEKDAY_NAMES[isoWeekday(iso)] || "";
+    const holShort = getKrHolidayShortName(holiday);
+    const dayLabel = `${Number(mm)}/${Number(dd)}(${wdName}${holShort ? `·${holShort}` : ""})`;
+    return `<div class="wk-row${holShort ? " wk-hol" : ""}">${dayLabel} <strong>${n}명</strong></div>`;
+  }).join("");
+}
+
 function renderHeaderAndSummary() {
   const all = getAllMembers();
   const checked = all.filter(m => m.att);
@@ -1791,14 +1852,15 @@ function renderHeaderAndSummary() {
     return ids.filter(id => validMemberIds.has(id)).length;
   };
 
-  const { sat, sun, showSat } = getWeekendHeaderTargets();
-  const weekNum = getISOWeekNumber(sat.iso);
+  const weekInfo = getHeaderGameDayRows();
   const wkEl = document.getElementById("hdrWeekNum");
-  const satEl = document.getElementById("hdrSatRow");
-  const sunEl = document.getElementById("hdrSunRow");
-  if (wkEl) wkEl.textContent = `W${weekNum} 참석현황`;
-  if (satEl) satEl.innerHTML = showSat ? `토 : <strong>${getCountForDate(sat.iso)}명</strong>` : "&nbsp;";
-  if (sunEl) sunEl.innerHTML = `일 : <strong>${getCountForDate(sun.iso)}명</strong>`;
+  const rowsEl = document.getElementById("hdrWeekRows");
+  const pillEl = document.getElementById("hdrWeekendPill");
+  if (wkEl) wkEl.textContent = `W${weekInfo.weekNum} 참석현황`;
+  if (rowsEl) rowsEl.innerHTML = buildHeaderRowsHTML(weekInfo.rows, weekInfo.hasWeekdayHoliday, getCountForDate);
+  if (pillEl) pillEl.classList.toggle("wk-wide", !!weekInfo.hasWeekdayHoliday);
+  const topEl = document.querySelector(".header-top");
+  if (topEl) topEl.classList.toggle("wk-wrap", !!weekInfo.hasWeekdayHoliday);
 
   if (!window._hdrWeekendTimer) {
     window._hdrWeekendTimer = setInterval(renderHeaderAndSummary, 30000);
