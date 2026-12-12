@@ -12,6 +12,43 @@ module.exports = async function handler(req, res) {
   const pubKey = process.env.VAPID_PUBLIC_KEY;
   const privKey = process.env.VAPID_PRIVATE_KEY;
   const sec = process.env.PUSH_API_SECRET || 'ytb-push-sec-20261210';
+
+  const reqBody = req.body || {};
+  const sbPost = (fnName, payload) => fetch(`${SB_URL}/rest/v1/rpc/${fnName}`, {
+    method: 'POST',
+    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload || {})
+  }).then(r => r.json()).catch(() => ({}));
+
+  // v69: 운영진 전용 알림 구독 현황 — member_id별 기기 수 집계만 반환(endpoint·키 미포함)
+  if (reqBody.action === 'list_subscribers') {
+    const actorId = reqBody.actorId || '';
+    const actorPin = reqBody.actorPin != null ? String(reqBody.actorPin) : '';
+    if (!actorId || !actorPin) {
+      res.status(403).json({ ok: false, error: '운영진만 볼 수 있어요' });
+      return;
+    }
+    const login = await sbPost('ytb_login', { p_id: actorId, p_pin: actorPin });
+    if (!login || !login.ok || !login.user || login.user.role !== 'admin') {
+      res.status(403).json({ ok: false, error: '운영진만 볼 수 있어요' });
+      return;
+    }
+    const data = await sbPost('ytb_get_all_push_subs', { p_secret: sec });
+    if (!data || !data.ok) {
+      res.status(500).json({ ok: false, error: '구독 현황을 불러오지 못했어요' });
+      return;
+    }
+    const byMember = {};
+    let totalSubs = 0;
+    (Array.isArray(data.subs) ? data.subs : []).forEach(s => {
+      if (!s || !s.member_id) return;
+      totalSubs++;
+      byMember[s.member_id] = (byMember[s.member_id] || 0) + 1;
+    });
+    res.status(200).json({ ok: true, totalSubs, totalMembers: Object.keys(byMember).length, byMember });
+    return;
+  }
+
   if (!pubKey || !privKey) {
     res.status(500).json({ ok: false, error: 'VAPID keys not configured' });
     return;
@@ -19,7 +56,7 @@ module.exports = async function handler(req, res) {
 
   webpush.setVapidDetails('mailto:kykxxxkik@gmail.com', pubKey, privKey);
 
-  const { actorName, targetName, date, dateKey, action, endpoint, actorId, preview, targetMemberId } = req.body || {};
+  const { actorName, targetName, date, dateKey, action, endpoint, actorId, preview, targetMemberId } = reqBody;
   if (action === 'unsubscribe' && endpoint) {
     await fetch(`${SB_URL}/rest/v1/rpc/ytb_prune_push_sub`, {
       method: 'POST',

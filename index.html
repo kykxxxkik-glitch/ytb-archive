@@ -861,7 +861,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v68</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v69</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -911,7 +911,7 @@
           <img src="ytb-logo.jpg" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         </a>
         <div style="min-width:0;">
-          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v68</span></h1>
+          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v69</span></h1>
           <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
@@ -1290,6 +1290,17 @@
             켜 두면 회원이 출석을 누르거나 취소할 때마다 이 기기로 푸시 알림이 와요. 다시 누르면 해제돼요.
           </div>
           <button class="btn btn-primary" id="btnAdminPush" style="padding:8px 14px;">🔔 알림 켜기</button>
+        </div>
+      </div>
+
+      <div class="rec-card" id="pushSubsCard" style="margin-bottom:12px;">
+        <div class="rec-card-title">
+          <span>🔔 알림 구독 현황</span>
+          <span class="badge" id="pushSubsSummary">불러오는 중</span>
+        </div>
+        <div id="pushSubsList" style="font-size:13px;color:var(--text-muted);line-height:1.75;">—</div>
+        <div style="display:flex;justify-content:flex-end;margin-top:10px;">
+          <button class="btn btn-sm" id="btnRefreshPushSubs">🔄 새로고침</button>
         </div>
       </div>
 
@@ -2977,6 +2988,7 @@ document.querySelectorAll(".nav-tab").forEach(btn => {
     btn.classList.add("active");
     document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
     if (btn.dataset.tab === "board" && typeof boardLoad === "function") boardLoad();
+    if (btn.dataset.tab === "members" && typeof isAdmin === "function" && isAdmin() && typeof loadPushSubs === "function") loadPushSubs();
   });
 });
 
@@ -3387,7 +3399,10 @@ function buildArticleData() {
 
   // Champion & game logs
   let champText = `${standings[0].dot} ${standings[0].name}`;
+  let champRow = standings[0];
   let finalsText = "";
+  let finalScore = null;
+  let sfScore = null;
   const gameLogs = [];
 
   if (tc === 2) {
@@ -3414,12 +3429,15 @@ function buildArticleData() {
     let sfWinner = null;
     if (sf && sf[0] !== "" && sf[1] !== "" && Number(sf[0]) !== Number(sf[1])) {
       sfWinner = Number(sf[0]) > Number(sf[1]) ? standings[1] : standings[2];
+      sfScore = [String(sf[0]), String(sf[1])];
       finalsText += `준결승 ${standings[1].name} ${sf[0]}:${sf[1]} ${standings[2].name}`;
       gameLogs.push({ label: "준결승", score: `${standings[1].name} ${sf[0]} : ${sf[1]} ${standings[2].name}`, top: getMatchTopScorerText(rec, ["final_sf"], byId) });
     }
     if (sfWinner && f && f[0] !== "" && f[1] !== "" && Number(f[0]) !== Number(f[1])) {
       const win = Number(f[0]) > Number(f[1]) ? standings[0] : sfWinner;
       champText = `${win.dot} ${win.name}`;
+      champRow = win;
+      finalScore = [String(f[0]), String(f[1])];
       finalsText += ` · 결승 ${standings[0].name} ${f[0]}:${f[1]} ${sfWinner.name}`;
       gameLogs.push({ label: "결승", score: `${standings[0].name} ${f[0]} : ${f[1]} ${sfWinner.name}`, top: getMatchTopScorerText(rec, ["final_f"], byId) });
     }
@@ -3449,11 +3467,142 @@ function buildArticleData() {
     });
   }
 
-  return { rec, tc, standings, champText, finalsText, gameLogs, pStats, coldCount };
+  return { rec, tc, standings, champText, champRow, finalsText, finalScore, sfScore, gameLogs, pStats, coldCount };
+}
+
+/* ============================================================
+   💬 경기 결과 한줄평(소회) — v69
+   예선 순위 · 결승 스코어 차 · 득점왕 · 콜드게임을 조합해 그날의 이야기를 한 줄로 남긴다.
+   같은 날짜 · 같은 데이터면 늘 같은 문장이 나오도록 날짜 숫자로 문구를 고른다.
+   ============================================================ */
+function buildMatchComment(data) {
+  const { rec, tc, standings, champRow, finalScore, pStats, coldCount, gameLogs } = data || {};
+  if (!standings || standings.length < 2) return "";
+  if (!gameLogs || gameLogs.length === 0) return "";
+  const dateStr = (rec && rec.date) || currentRecDate || "";
+  const seedNum = dateStr.replace(/[^0-9]/g, "").split("").reduce((a, c) => a + Number(c), 0) || 1;
+  const pick = arr => arr[seedNum % arr.length];
+  const josa = (word, a, b) => {
+    const s = String(word || "").trim();
+    if (!s) return b;
+    const code = s.charCodeAt(s.length - 1);
+    if (code < 0xac00 || code > 0xd7a3) return a;
+    return ((code - 0xac00) % 28 === 0) ? b : a;
+  };
+  const iGa = w => josa(w, "이", "가");   // 받침 있으면 이, 없으면 가
+  const eulR = w => josa(w, "을", "를");  // 받침 있으면 을, 없으면 를
+  const champ = champRow || standings[0];
+  const champIdx = Math.max(0, standings.findIndex(r => r.name === champ.name));
+  const champRank = champIdx + 1;
+  const top = (pStats && pStats[0]) || null;
+  const secondPts = (pStats && pStats[1]) ? pStats[1].pts : 0;
+  const margin = (finalScore && finalScore.length === 2 && finalScore[0] !== "" && finalScore[1] !== "")
+    ? Math.abs(Number(finalScore[0]) - Number(finalScore[1])) : null;
+  const hasFinal = margin !== null;
+  const out = [];
+  const add = (s) => {
+    if (!s) return;
+    if (out.length === 0) { out.push(s); return; }
+    const next = out.concat(s).join(" ");
+    if (next.length <= 110) out.push(s);
+  };
+
+  if (tc === 2) {
+    const a = standings[0], b = standings[1];
+    const gapWin = a.w - b.w;
+    const diff = a.pf - a.pa;
+    const sign = diff >= 0 ? "+" : "";
+    if (gapWin >= 2) {
+      add(pick([
+        `${a.dot}${a.name}${iGa(a.name)} ${a.w}승 ${b.w}패로 ${b.dot}${b.name}${eulR(b.name)} 눌렀다 — 라운드가 거듭될수록 격차가 벌어진 하루였다`,
+        `결과는 ${a.w}승 ${b.w}패, ${a.dot}${a.name}의 완승 — 득실 ${sign}${diff}까지 앞서며 체급 차를 보여줬다`
+      ]));
+    } else if (gapWin === 1) {
+      add(pick([
+        `${a.w}승 ${b.w}패 한 라운드 차 — 득실 ${sign}${diff}로 ${a.dot}${a.name}${iGa(a.name)} 웃었다`,
+        `${b.dot}${b.name}의 추격을 ${a.w}승 ${b.w}패·득실 ${sign}${diff}로 따돌린 ${a.dot}${a.name}였다`
+      ]));
+    } else {
+      add(`승수는 ${a.w}승으로 같았지만 득실 ${sign}${diff}에서 앞선 ${a.dot}${a.name}${iGa(a.name)} 오늘의 우승팀이었다`);
+    }
+  } else {
+    const first = standings[0];
+    if (champRank === 1) {
+      if (hasFinal && margin <= 3) {
+        add(pick([
+          `예선 ${first.w}승 ${first.l}패 1위 ${champ.dot}${champ.name}, 결승에서 ${margin}점차까지 쫓기고도 마지막에 웃으며 통합 우승을 완성했다`,
+          `"예선 1위는 결승에서 운다"는 말은 오늘은 틀렸다 — ${champ.dot}${champ.name}${iGa(champ.name)} ${margin}점차 접전 끝에 우승컵을 지켰다`
+        ]));
+      } else if (hasFinal && margin >= 10) {
+        add(pick([
+          `예선 ${first.w}승 ${first.l}패 1위 ${champ.dot}${champ.name}, 결승도 ${margin}점차로 밀어붙이며 체급 차를 그대로 증명했다`,
+          `예선부터 결승까지 ${champ.dot}${champ.name}의 독주 — 마지막 경기 ${margin}점차 승리로 유종의 미를 거뒀다`
+        ]));
+      } else if (hasFinal) {
+        add(pick([
+          `예선 ${first.w}승 ${first.l}패 1위 ${champ.dot}${champ.name}${iGa(champ.name)} 결승까지 책임지며 예선·결승 통합 우승을 완성했다`,
+          `${champ.dot}${champ.name}${iGa(champ.name)} 예선 1위의 자리를 끝까지 지켜냈다 — 오늘은 도전자보다 수성자가 강했다`
+        ]));
+      } else {
+        add(pick([
+          `예선 ${first.w}승 ${first.l}패로 1위, 오늘의 우승은 ${champ.dot}${champ.name} 몫이었다`,
+          `${first.w}승 ${first.l}패로 예선을 1위로 마친 ${champ.dot}${champ.name}, 오늘 코트의 주인공은 이 팀이었다`
+        ]));
+      }
+    } else if (champRank === 2) {
+      add(pick([
+        `예선 2위(${champ.w}승 ${champ.l}패) ${champ.dot}${champ.name}${iGa(champ.name)} 결승에서 1위 ${first.dot}${first.name}${eulR(first.name)}${hasFinal ? ` ${margin}점차로` : ""} 꺾고 판을 뒤집었다`,
+        `준결승부터 달라진 ${champ.dot}${champ.name} — 결승에서 예선 1위 ${first.name}${eulR(first.name)} 넘어 역전 우승을 차지했다`
+      ]));
+    } else {
+      add(pick([
+        `예선 최하위(${champ.w}승 ${champ.l}패) ${champ.dot}${champ.name}의 반란 — 준결승·결승을 연달아 이기고 트로피를 가져갔다`,
+        `꼴찌로 예선을 마친 ${champ.dot}${champ.name}${iGa(champ.name)} 준결승·결승을 모두 잡았다 — 오늘의 주인공은 끝까지 살아남은 팀이었다`
+      ]));
+    }
+    // 결승이 한 끗 차이면 마무리 한 줄 (이미 점수 차를 말한 문장과는 겹치지 않게)
+    if (hasFinal && margin <= 2 && !out.join(" ").includes("점차")) {
+      add(pick([
+        `결승은 ${margin}점차, 마지막 슛까지 승부를 알 수 없었다`,
+        `결승 ${margin}점차 접전 — 마지막 공이 승부를 갈랐다`
+      ]));
+    }
+  }
+
+  if (top && top.pts > 0) {
+    const gapTop = top.pts - secondPts;
+    if (top.pts >= 30) add(`이날의 최다득점은 ${top.name}, 혼자 ${top.pts}점을 쏟아냈다`);
+    else if (gapTop >= 8) add(`${top.name}${iGa(top.name)} 2위와 ${gapTop}점 차로 득점왕에 올랐다`);
+    else if (top.pts >= 18) add(`득점왕은 ${top.pts}점을 넣은 ${top.name}`);
+  }
+  if (coldCount > 0) add(`15점차 콜드게임이 ${coldCount}경기 나온 하루였다`);
+
+  return out.map((t, i) => (i < out.length - 1 ? t + "." : t)).join(" ").replace(/\s+/g, " ").trim();
+}
+
+function wrapCanvasLines(ctx, text, maxW) {
+  const words = String(text || "").split(/\s+/).filter(Boolean);
+  const lines = [];
+  let cur = "";
+  words.forEach(w => {
+    const test = cur ? cur + " " + w : w;
+    if (ctx.measureText(test).width <= maxW) { cur = test; return; }
+    if (cur) { lines.push(cur); cur = ""; }
+    if (ctx.measureText(w).width <= maxW) { cur = w; return; }
+    let buf = "";
+    for (const ch of w) {
+      if (ctx.measureText(buf + ch).width <= maxW) buf += ch;
+      else { if (buf) lines.push(buf); buf = ch; }
+    }
+    cur = buf;
+  });
+  if (cur) lines.push(cur);
+  return lines;
 }
 
 document.getElementById("btnBuildSummary").addEventListener("click", () => {
-  const { standings, champText, finalsText, gameLogs, pStats, coldCount } = buildArticleData();
+  const article = buildArticleData();
+  const { standings, champText, finalsText, gameLogs, pStats, coldCount } = article;
   const top3 = pStats.slice(0, 3);
 
   const lines = [
@@ -3476,6 +3625,11 @@ document.getElementById("btnBuildSummary").addEventListener("click", () => {
     lines.push("");
     lines.push("[득점 순위 TOP 3]");
     top3.forEach((p, idx) => lines.push(`${idx === 0 ? "👑 1위(득점왕)" : (idx + 1) + "위"} ${p.name}${p.senior ? "♡" : ""}: ${p.pts}점 (2P ${p.fg2 * 2}점 · 3P ${p.fg3 * 3}점)`));
+  }
+  const comment = buildMatchComment(article);
+  if (comment) {
+    lines.push("");
+    lines.push(`💬 한줄평: ${comment}`);
   }
   document.getElementById("recSummaryPre").textContent = lines.join("\n");
 });
@@ -3597,7 +3751,8 @@ function drawPhotoSection(ctx, title, layouts, sectionH, y, W) {
 
 document.getElementById("btnExportSheet").addEventListener("click", async () => {
   showToast("1시트 기사 생성 중...");
-  const { standings, champText, finalsText, gameLogs, pStats, coldCount } = buildArticleData();
+  const article = buildArticleData();
+  const { standings, champText, finalsText, gameLogs, pStats, coldCount } = article;
   const { wkNum, champImgs, groupImgs } = await findWeeklyBoardPhotos(currentRecDate);
 
   const W = 1080;
@@ -3605,11 +3760,18 @@ document.getElementById("btnExportSheet").addEventListener("click", async () => 
   const champPhoto = computePhotoLayout(champImgs, contentW);
   const groupPhoto = computePhotoLayout(groupImgs, contentW);
 
+  // 💬 한줄평(소회) — 캔버스 폭에 맞춰 줄바꿈
+  const commentText = buildMatchComment(article);
+  const measureCtx = document.createElement("canvas").getContext("2d");
+  measureCtx.font = "22px Pretendard, sans-serif";
+  const commentLines = commentText ? wrapCanvasLines(measureCtx, commentText, contentW - 56) : [];
+  const commentBoxH = commentLines.length ? 52 + commentLines.length * 30 : 0;
+
   const top3 = pStats.slice(0, 3);
   const rowH = 44;
   const gameRows = Math.max(1, gameLogs.length);
   const statRows = Math.max(1, top3.length);
-  const H = 820 + champPhoto.sectionH + (groupPhoto.sectionH ? groupPhoto.sectionH + 26 : 0) + standings.length * 46 + gameRows * 40 + statRows * rowH;
+  const H = 820 + champPhoto.sectionH + (groupPhoto.sectionH ? groupPhoto.sectionH + 26 : 0) + standings.length * 46 + gameRows * 40 + statRows * rowH + (commentBoxH ? commentBoxH + 26 : 0);
 
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -3747,6 +3909,25 @@ document.getElementById("btnExportSheet").addEventListener("click", async () => 
     });
   }
 
+  // 💬 한줄평(소회) — 표 아래 · 전체 사진 위에 기자 소회 박스로 들어간다
+  if (commentBoxH) {
+    y += 26;
+    const boxX = 48, boxW = W - 96;
+    ctx.fillStyle = "#efe6d7";
+    ctx.beginPath();
+    ctx.roundRect(boxX, y, boxW, commentBoxH, 12);
+    ctx.fill();
+    ctx.fillStyle = "#e05a1b";
+    ctx.fillRect(boxX + 14, y + 12, 5, commentBoxH - 24);
+    ctx.fillStyle = "#b4460f";
+    ctx.font = "bold 18px Pretendard, sans-serif";
+    ctx.fillText("💬 한줄평", boxX + 30, y + 36);
+    ctx.fillStyle = "#2b2622";
+    ctx.font = "22px Pretendard, sans-serif";
+    commentLines.forEach((ln, i) => ctx.fillText(ln, boxX + 30, y + 68 + i * 30));
+    y += commentBoxH;
+  }
+
   // Group Photo Section (always at the very bottom, above footer)
   if (groupPhoto.layouts.length > 0) {
     y += 26;
@@ -3782,7 +3963,7 @@ function applyRoleUI() {
 
   // Hide/show admin-only controls
   const adminSelectors = [
-    "#btnAskReset", "#btnRestoreFull", "#adminPushCard", "#btnAdminPush", "#btnSaveTodayAttend", ".guest-box",
+    "#btnAskReset", "#btnRestoreFull", "#adminPushCard", "#btnAdminPush", "#pushSubsCard", "#btnSaveTodayAttend", ".guest-box",
     "#btnGenerate", "#btnToggleTeamLock", "#teamCountToggle", "#swapHint",
     "#btnSaveRecord", "#btnAskResetRec", "#btnRestoreRec", "#btnToggleLockRec", "#roundToggle",
     '[data-tab="members"]'
@@ -4068,6 +4249,73 @@ document.getElementById("btnCopyAttendKakao").addEventListener("click", () => {
   document.getElementById("attendKakaoBox").style.display = "block";
   copyText(txt, "카톡용 출석 현황(링크 포함)이 복사됐어요!");
 });
+/* ============================================================
+   🔔 알림 구독 현황 — 운영진 전용 (v69)
+   기기 endpoint·키는 서버에만 있고, 화면에는 이름별 기기 수 집계만 보여준다.
+   ============================================================ */
+async function loadPushSubs(notify) {
+  const card = document.getElementById("pushSubsCard");
+  if (!card || !isAdmin() || isViewer() || !currentUser) return;
+  const summaryEl = document.getElementById("pushSubsSummary");
+  const listEl = document.getElementById("pushSubsList");
+  if (summaryEl) summaryEl.textContent = "불러오는 중…";
+  try {
+    const res = await fetch("/api/notify-admins", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "list_subscribers", actorId: currentUser.id, actorPin: currentUser.pin })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!data || !data.ok) {
+      if (summaryEl) summaryEl.textContent = "조회 실패";
+      if (listEl) listEl.textContent = (data && data.error) || "구독 현황을 불러오지 못했어요";
+      if (notify) showToast((data && data.error) || "구독 현황 조회 실패");
+      return;
+    }
+    const nameById = {};
+    getAllMembers().forEach(m => { nameById[m.id] = m.name; });
+    const byMember = data.byMember || {};
+    const rows = Object.entries(byMember)
+      .map(([id, n]) => ({ id, name: nameById[id] || id, n: Number(n) || 0 }))
+      .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, "ko"));
+    const totalSubs = (data.totalSubs != null) ? data.totalSubs : rows.reduce((s, r) => s + r.n, 0);
+    if (summaryEl) summaryEl.textContent = `구독 중: ${rows.length}명 (${totalSubs}대)`;
+    if (listEl) {
+      listEl.innerHTML = "";
+      if (rows.length === 0) {
+        listEl.textContent = "아직 알림을 켠 회원이 없어요.";
+      } else {
+        rows.forEach(r => {
+          const line = document.createElement("div");
+          line.style.display = "flex";
+          line.style.justifyContent = "space-between";
+          line.style.gap = "10px";
+          const nm = document.createElement("span");
+          nm.textContent = r.name;
+          const cnt = document.createElement("span");
+          cnt.style.color = "var(--text-muted)";
+          cnt.style.fontFamily = "'JetBrains Mono',monospace";
+          cnt.textContent = `${r.n}대`;
+          line.appendChild(nm);
+          line.appendChild(cnt);
+          listEl.appendChild(line);
+        });
+      }
+      const note = document.createElement("div");
+      note.style.marginTop = "8px";
+      note.style.fontSize = "12px";
+      note.textContent = "회원이 각자 폰에서 알림을 켜면 여기에 표시돼요 (아이폰은 홈 화면 추가 후).";
+      listEl.appendChild(note);
+    }
+    if (notify) showToast("구독 현황을 새로 불러왔어요");
+  } catch (e) {
+    if (summaryEl) summaryEl.textContent = "조회 실패";
+    if (listEl) listEl.textContent = "구독 현황을 불러오지 못했어요";
+    if (notify) showToast("구독 현황 조회 실패");
+  }
+}
+document.getElementById("btnRefreshPushSubs").addEventListener("click", () => loadPushSubs(true));
+
 async function syncAdminPushUI() {
   const btn = document.getElementById("btnAdminPush");
   const badge = document.getElementById("adminPushStatusBadge");
