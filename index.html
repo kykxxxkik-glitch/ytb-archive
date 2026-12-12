@@ -3754,6 +3754,11 @@ const TEAM_TEXT_ALIASES = {
   red: ["홍팀", "레드", "red"],
   blue: ["청팀", "블루", "blue"]
 };
+function textHasTeamAlias(low, alias) {
+  // 영문 별칭은 단어 단위로만 (예: 'prepared' 안의 red를 잡지 않게)
+  if (/^[a-z]+$/.test(alias)) return new RegExp(`\\b${alias}\\b`, "i").test(low);
+  return low.includes(alias);
+}
 function teamFromPostText(txt, teams) {
   const raw = String(txt || "");
   const low = raw.toLowerCase();
@@ -3761,7 +3766,7 @@ function teamFromPostText(txt, teams) {
     if (!tm) return false;
     const meta = TEAM_META[tm.teamIdx] || {};
     const alias = TEAM_TEXT_ALIASES[meta.cls] || [];
-    return alias.some(a => low.includes(a));
+    return alias.some(a => textHasTeamAlias(low, a));
   });
   if (hits.length === 1) return hits[0];
   if (hits.length > 1) {
@@ -3770,7 +3775,7 @@ function teamFromPostText(txt, teams) {
     const first = hits.find(tm => {
       const meta = TEAM_META[tm.teamIdx] || {};
       const alias = TEAM_TEXT_ALIASES[meta.cls] || [];
-      return alias.some(a => after.includes(a));
+      return alias.some(a => textHasTeamAlias(after, a));
     });
     return first || null;
   }
