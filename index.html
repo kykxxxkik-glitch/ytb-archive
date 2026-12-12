@@ -3937,11 +3937,14 @@ async function buildReportSheet(opts) {
   let y = 372;
 
   // Weekly Champion Photo Section (없으면 안내 박스)
+  const shortDate = currentRecDate.slice(5).replace("-", "/");
+  const champBoxTitle = photos.requested > 0 ? "우승팀 사진을 불러오지 못했어요" : "우승팀 사진 없음";
+  const champBoxSub = photos.requested > 0
+    ? (photos.error || "사진을 불러오지 못했어요")
+    : (/불러오지 못했/.test(photos.error) ? photos.error : `게시판에 '${shortDate} 우승팀' 사진을 올린 뒤 다시 발행해 주세요`);
   y = champPhoto.layouts.length
     ? drawPhotoSection(ctx, `W${wkNum} 우승팀 사진`, champPhoto.layouts, champPhoto.sectionH, y, W)
-    : drawPhotoPlaceholder(ctx, `W${wkNum} 우승팀 사진`, y, W,
-        photos.requested > 0 ? "우승팀 사진을 불러오지 못했어요" : "우승팀 사진 없음",
-        photos.error || `게시판에 '${currentRecDate.slice(5).replace("-", "/")} 우승팀' 사진을 올린 뒤 다시 발행해 주세요`);
+    : drawPhotoPlaceholder(ctx, `W${wkNum} 우승팀 사진`, y, W, champBoxTitle, champBoxSub);
 
   // Standings Section
   ctx.fillStyle = "#1c1917";
@@ -4090,7 +4093,7 @@ document.getElementById("btnExportSheet").addEventListener("click", async () => 
     if (p.champImgs.length > 0) {
       showToast(res.refreshed ? `✅ 최신 기록·사진으로 업데이트했어요 (우승팀 사진 ${p.champImgs.length}장)` : `우승팀 사진 ${p.champImgs.length}장으로 만들었어요 (서버 갱신 실패)`);
     } else {
-      showToast("⚠️ " + (p.error || "우승팀 사진을 찾지 못했어요 — 게시판 사진을 확인해 주세요"));
+      showToast("⚠️ " + (/불러오지 못했/.test(p.error) ? p.error : `이 날짜(${currentRecDate}) 우승팀 사진이 게시판에 없어요 — 사진을 올리면 1시트에 실립니다`));
     }
   } catch (e) {
     console.warn("[1시트] 생성 실패", e);
