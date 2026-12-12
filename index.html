@@ -3501,6 +3501,8 @@ function textNameKey(s) {
   return String(s || "").replace(/[\s\u00a0\uFE0F]/g, "").replace(/[_\-–—]/g, "").toLowerCase();
 }
 
+const TEXT_NAME_IGNORE = new Set(["게스트", "용병", "신입", "신규", "선수", "팀원", "팀", "명", "총", "합계"]);
+
 function textNameTokens(seg) {
   const cleaned = String(seg || "")
     .replace(/[\(（\[][^\)）\]]*[\)）\]]/g, " ")
@@ -3512,7 +3514,7 @@ function textNameTokens(seg) {
   if (!cleaned) return [];
   return cleaned.split(" ")
     .map(t => t.replace(/^[\-–—*#>]+/, "").replace(/[\-–—*#>,]+$/, "").trim())
-    .filter(t => t && !/^\d+[.)]?$/.test(t));
+    .filter(t => t && !/^\d+[.)]?$/.test(t) && !TEXT_NAME_IGNORE.has(t));
 }
 
 function cleanTeamHeaderRest(s) {
