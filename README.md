@@ -18,4 +18,5 @@
 - `index.html` — 앱 본체 (단일 파일)
 - `manifest.json` — PWA 매니페스트
 - `sw.js` — 오프라인 캐시용 서비스워커
-- `icon-192.png`, `icon-512.png` — 앱 아이콘
+- `icon-192.png`, `icon-512.png` — 앱 아이콘 (YTB 공식 로고, `ytb-logo.jpg` 고화질 원본에서 리샘플링)
+- `icon-192-maskable.png`, `icon-512-maskable.png` — 마스킹용(원형·둥근사각) 안전 여백 아이콘
