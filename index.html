@@ -861,7 +861,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v70</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v71</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -911,7 +911,7 @@
           <img src="ytb-logo.jpg" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         </a>
         <div style="min-width:0;">
-          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v70</span></h1>
+          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v71</span></h1>
           <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
@@ -3403,6 +3403,10 @@ function buildArticleData() {
   const byId = Object.fromEntries(getAllMembers().map(m => [m.id, m]));
 
   // Champion & game logs
+  // 🏆 라운드 우승(예선 1위)과 대항전 우승(준결승·결승 최종 승자)을 따로 잡는다 — v71
+  const roundWinner = standings[0] || null;
+  let finalWinner = null;          // 결승 기록이 없으면 null(단일 우승)
+  const tournament = [];           // [{stage, a, b, s1, s2, winner}] 준결승·결승 결과
   let champText = `${standings[0].dot} ${standings[0].name}`;
   let champRow = standings[0];
   let finalsText = "";
@@ -3431,22 +3435,44 @@ function buildArticleData() {
     });
     const sf = rec.finals && rec.finals.sf;
     const f = rec.finals && rec.finals.f;
+    const hasScore = v => !!(v && v[0] !== "" && v[1] !== "" && !isNaN(Number(v[0])) && !isNaN(Number(v[1])));
     let sfWinner = null;
-    if (sf && sf[0] !== "" && sf[1] !== "" && Number(sf[0]) !== Number(sf[1])) {
-      sfWinner = Number(sf[0]) > Number(sf[1]) ? standings[1] : standings[2];
+    if (hasScore(sf)) {
+      const va = Number(sf[0]), vb = Number(sf[1]);
+      sfWinner = va > vb ? standings[1] : (vb > va ? standings[2] : null);
       sfScore = [String(sf[0]), String(sf[1])];
-      finalsText += `준결승 ${standings[1].name} ${sf[0]}:${sf[1]} ${standings[2].name}`;
-      gameLogs.push({ label: "준결승", score: `${standings[1].name} ${sf[0]} : ${sf[1]} ${standings[2].name}`, top: getMatchTopScorerText(rec, ["final_sf"], byId) });
+      tournament.push({ stage: "준결승", a: standings[1], b: standings[2], s1: String(sf[0]), s2: String(sf[1]), winner: sfWinner });
+      if (sfWinner) {
+        finalsText += `준결승 ${standings[1].name} ${sf[0]}:${sf[1]} ${standings[2].name}`;
+        gameLogs.push({ label: "준결승", score: `${standings[1].name} ${sf[0]} : ${sf[1]} ${standings[2].name}`, top: getMatchTopScorerText(rec, ["final_sf"], byId) });
+      }
     }
-    if (sfWinner && f && f[0] !== "" && f[1] !== "" && Number(f[0]) !== Number(f[1])) {
-      const win = Number(f[0]) > Number(f[1]) ? standings[0] : sfWinner;
-      champText = `${win.dot} ${win.name}`;
-      champRow = win;
-      finalScore = [String(f[0]), String(f[1])];
-      finalsText += ` · 결승 ${standings[0].name} ${f[0]}:${f[1]} ${sfWinner.name}`;
-      gameLogs.push({ label: "결승", score: `${standings[0].name} ${f[0]} : ${f[1]} ${sfWinner.name}`, top: getMatchTopScorerText(rec, ["final_f"], byId) });
+    if (sfWinner && hasScore(f)) {
+      const va = Number(f[0]), vb = Number(f[1]);
+      finalWinner = va > vb ? standings[0] : (vb > va ? sfWinner : null);
+      tournament.push({ stage: "결승", a: standings[0], b: sfWinner, s1: String(f[0]), s2: String(f[1]), winner: finalWinner });
+      if (finalWinner) {
+        champText = `${finalWinner.dot} ${finalWinner.name}`;
+        champRow = finalWinner;
+        finalScore = [String(f[0]), String(f[1])];
+        finalsText += ` · 결승 ${standings[0].name} ${f[0]}:${f[1]} ${sfWinner.name}`;
+        gameLogs.push({ label: "결승", score: `${standings[0].name} ${f[0]} : ${f[1]} ${sfWinner.name}`, top: getMatchTopScorerText(rec, ["final_f"], byId) });
+      }
     }
   }
+
+  /* 우승 표기 기준 (v71)
+     - single : 결승 기록 없음(2팀 경기 포함) → 기존처럼 단일 우승
+     - unified: 결승이 끝났고 예선 1위가 그대로 결승도 이김 → 통합 우승
+     - split  : 결승이 끝났고 결승 승자가 예선 1위와 다름 → 라운드 우승 / 대항전 우승 분리 */
+  const champion = {
+    round: roundWinner,
+    final: finalWinner,
+    single: finalWinner || roundWinner,
+    hasFinal: !!finalWinner,
+    unified: !finalWinner || (!!roundWinner && finalWinner.name === roundWinner.name),
+    split: !!(finalWinner && roundWinner && finalWinner.name !== roundWinner.name)
+  };
 
   // Player stats sorted by points
   const pStats = [];
@@ -3472,7 +3498,7 @@ function buildArticleData() {
     });
   }
 
-  return { rec, tc, standings, champText, champRow, finalsText, finalScore, sfScore, gameLogs, pStats, coldCount };
+  return { rec, tc, standings, champText, champRow, roundWinner, finalWinner, champion, tournament, finalsText, finalScore, sfScore, gameLogs, pStats, coldCount };
 }
 
 /* ============================================================
@@ -3639,12 +3665,19 @@ async function buildReportText(opts) {
     if (refreshed) renderAll();
   }
   const article = buildArticleData();
-  const { standings, champText, finalsText, gameLogs, pStats, coldCount } = article;
+  const { standings, champText, gameLogs, pStats, coldCount, champion, tournament } = article;
   const top3 = pStats.slice(0, 3);
+
+  // 🏆 우승 표시 — 라운드(예선 1위)와 대항전(준결승·결승 승자)을 구분 (v71)
+  const champLine = champion.split
+    ? `라운드 우승: ${champion.round.dot} ${champion.round.name} · 대항전 우승: ${champion.final.dot} ${champion.final.name}`
+    : (champion.hasFinal
+      ? `통합 우승: ${champion.final.dot} ${champion.final.name}`
+      : `오늘의 우승: ${champText}`);
 
   const lines = [
     `[토농 위클리 스포츠] ${currentRecDate} 토요 농구 리포트`,
-    `🏆 오늘의 우승: ${champText}${finalsText ? " (" + finalsText + ")" : ""}`,
+    `🏆 ${champLine}`,
     ""
   ];
   if (top3[0]) lines.push(`👑 득점왕: ${top3[0].name} (${top3[0].pts}점)`);
@@ -3657,6 +3690,16 @@ async function buildReportText(opts) {
   lines.push("");
   lines.push("[팀 순위]");
   standings.forEach((r, i) => lines.push(`${i + 1}위 ${r.dot} ${r.name}: ${r.w}승 ${r.l}패 (득실 ${r.pf - r.pa >= 0 ? "+" : ""}${r.pf - r.pa})`));
+  // 준결승·결승 토너먼트 결과 — 팀 순위 바로 아래 (v71)
+  if (tournament.length) {
+    lines.push("");
+    lines.push("[대항전 결과]");
+    tournament.forEach(t => {
+      const score = `${t.a.dot} ${t.a.name} ${t.s1} : ${t.s2} ${t.b.dot} ${t.b.name}`;
+      const tail = t.stage === "결승" && t.winner ? ` (${t.winner.dot} ${t.winner.name} 우승)` : "";
+      lines.push(`- ${t.stage}: ${score}${tail}`);
+    });
+  }
 
   if (top3.length) {
     lines.push("");
@@ -3704,12 +3747,61 @@ async function loadBoardImages(urls) {
   return { imgs, failed };
 }
 
-async function findWeeklyBoardPhotos(dateStr) {
+/* 팀 이름 별칭 — 게시판 글에서 어느 팀 이야기인지 집어낸다 (v71) */
+const TEAM_TEXT_ALIASES = {
+  white: ["백팀", "화이트", "white"],
+  black: ["흑팀", "블랙", "black"],
+  red: ["홍팀", "레드", "red"],
+  blue: ["청팀", "블루", "blue"]
+};
+function teamFromPostText(txt, teams) {
+  const raw = String(txt || "");
+  const low = raw.toLowerCase();
+  const hits = (teams || []).filter(tm => {
+    if (!tm) return false;
+    const meta = TEAM_META[tm.teamIdx] || {};
+    const alias = TEAM_TEXT_ALIASES[meta.cls] || [];
+    return alias.some(a => low.includes(a));
+  });
+  if (hits.length === 1) return hits[0];
+  if (hits.length > 1) {
+    // 두 팀이 같이 적혔으면 '우승' 뒤에 나오는 팀을 우선
+    const after = (raw.split("우승")[1] || "").toLowerCase();
+    const first = hits.find(tm => {
+      const meta = TEAM_META[tm.teamIdx] || {};
+      const alias = TEAM_TEXT_ALIASES[meta.cls] || [];
+      return alias.some(a => after.includes(a));
+    });
+    return first || null;
+  }
+  return null;
+}
+
+/*
+  게시판 우승 사진 찾기 (v71)
+  article.champion 기준으로
+    - 단일/통합 우승 → 사진 섹션 1개(final)
+    - 라운드 우승 ≠ 대항전 우승 → 라운드 사진 · 대항전 사진 2개
+  글 분류: 팀명(별칭) 우선 → 라운드/대항전 힌트 → 팀명 없는 '우승팀' 글은 한 곳에만.
+*/
+async function findWeeklyBoardPhotos(dateStr, article) {
   const wkNum = getISOWeekNumber(dateStr);
   const [y, m, d] = dateStr.split("-").map(Number);
   const mPat = m < 10 ? `0?${m}` : `${m}`;
   const dPat = d < 10 ? `0?${d}` : `${d}`;
-  const out = { wkNum, champImgs: [], groupImgs: [], champPost: null, groupPost: null, champFallback: false, requested: 0, loaded: 0, failed: 0, error: "" };
+  const champ = (article && article.champion) || null;
+  const mode = !champ ? "single" : (champ.split ? "split" : (champ.hasFinal ? "unified" : "single"));
+  const out = {
+    wkNum,
+    mode,
+    boardError: "",
+    round: { team: champ ? champ.round : null, imgs: [], post: null, fallback: false, error: "" },
+    final: { team: champ ? (champ.final || champ.round) : null, imgs: [], post: null, fallback: false, error: "" },
+    // 이전 호환 필드(단일·통합 = final 사진)
+    champImgs: [], champPost: null, champFallback: false,
+    groupImgs: [], groupPost: null,
+    requested: 0, loaded: 0, failed: 0, error: ""
+  };
   try {
     const res = await fetch(`${SB_URL}/rest/v1/rpc/ytb_board_list`, {
       method: "POST",
@@ -3718,7 +3810,7 @@ async function findWeeklyBoardPhotos(dateStr) {
       body: JSON.stringify({})
     });
     if (!res.ok) {
-      out.error = `게시판을 불러오지 못했어요 (${res.status})`;
+      out.boardError = out.error = `게시판을 불러오지 못했어요 (${res.status})`;
       console.warn("[1시트] 게시판 조회 실패", res.status);
       return out;
     }
@@ -3730,44 +3822,100 @@ async function findWeeklyBoardPhotos(dateStr) {
     const dateRe = new RegExp(`(?:^|[^0-9])(?:${y}[-./])?${mPat}\\s*[/.월-]\\s*${dPat}(?:\\s*일)?(?:[^0-9]|$)`);
     const hasImgs = p => Array.isArray(p.images) && p.images.length > 0;
     const onWeek = txt => wkRe.test(txt) || dateRe.test(txt);
-    // 우승 / 우승팀 모두 인정, 단체·전체 사진은 따로
-    const champPost = posts.find(p => {
-      const txt = String(p.content || "");
-      return hasImgs(p) && /우승/.test(txt) && onWeek(txt);
-    });
     const groupPost = posts.find(p => {
       const txt = String(p.content || "");
       return hasImgs(p) && /(?:전체|단체)/.test(txt) && !/우승/.test(txt) && onWeek(txt);
+    }) || null;
+
+    // 우승 사진 후보 — 이 주(날짜) 사진 글 중 단체·전체가 아닌 것
+    const cands = posts.filter(p => {
+      const txt = String(p.content || "");
+      return hasImgs(p) && onWeek(txt) && !/(?:전체|단체)/.test(txt);
     });
-    // 마지막 수단: '우승' 표기가 없는 날짜만 맞는 사진 글
-    let champPick = champPost || null;
-    let champFallback = false;
-    if (!champPick) {
-      champPick = posts.find(p => {
-        const txt = String(p.content || "");
-        return hasImgs(p) && !/(?:전체|단체)/.test(txt) && onWeek(txt);
-      });
-      if (champPick) champFallback = true;
+    const winPosts = cands.filter(p => /우승/.test(String(p.content || "")));
+    const winTeams = [champ && champ.round, champ && champ.final].filter((tm, i, arr) => tm && arr.findIndex(x => x && x.name === tm.name) === i);
+    const stageOf = txt => {
+      const s = String(txt || "");
+      const isFinal = /대항전|결승|토너먼트/.test(s);
+      const isRound = /라운드|예선|리그/.test(s);
+      if (isFinal && !isRound) return "final";
+      if (isRound && !isFinal) return "round";
+      return null;
+    };
+
+    let roundPost = null, finalPost = null;
+    const genericPosts = [];
+    winPosts.forEach(p => {
+      const txt = String(p.content || "");
+      if (mode !== "split") {
+        if (!finalPost) finalPost = p;   // 단일·통합은 우승 글 1개만
+        return;
+      }
+      const team = teamFromPostText(txt, winTeams);
+      const stage = stageOf(txt);
+      const isRoundTeam = !!(team && champ.round && team.name === champ.round.name);
+      const isFinalTeam = !!(team && champ.final && team.name === champ.final.name);
+      if (isRoundTeam && !roundPost) roundPost = p;
+      else if (isFinalTeam && !finalPost) finalPost = p;
+      else if (!team && stage === "round" && !roundPost) roundPost = p;
+      else if (!team && stage === "final" && !finalPost) finalPost = p;
+      else if (!team) genericPosts.push(p);
+    });
+    if (mode === "split") {
+      // 팀명이 없는 일반 '우승팀' 글은 대항전(결승) 우선, 같은 글이 두 곳에 걸리지 않게 한 번만
+      const spare = genericPosts.filter(p => p !== finalPost && p !== roundPost);
+      if (!finalPost && spare.length) finalPost = spare.shift();
+      if (!roundPost && spare.length) roundPost = spare.shift();
     }
-    out.champPost = champPick || null;
-    out.champFallback = champFallback;
-    out.groupPost = groupPost || null;
-    const [champ, group] = await Promise.all([
-      champPick ? loadBoardImages(champPick.images) : Promise.resolve({ imgs: [], failed: 0 }),
+
+    // 마지막 수단: '우승' 표기가 없는 날짜만 맞는 사진 글은 대항전(단일) 사진으로
+    let fallbackPost = null;
+    if (!finalPost && !roundPost) {
+      fallbackPost = cands[0] || null;
+      if (fallbackPost) finalPost = fallbackPost;
+    }
+
+    out.round.post = roundPost;
+    out.final.post = finalPost;
+    out.round.fallback = roundPost === fallbackPost && !!fallbackPost;
+    out.final.fallback = finalPost === fallbackPost && !!fallbackPost;
+    out.champPost = finalPost;
+    out.champFallback = out.final.fallback;
+    out.groupPost = groupPost;
+
+    const [rImgs, fImgs, gImgs] = await Promise.all([
+      roundPost ? loadBoardImages(roundPost.images) : Promise.resolve({ imgs: [], failed: 0 }),
+      finalPost ? loadBoardImages(finalPost.images) : Promise.resolve({ imgs: [], failed: 0 }),
       groupPost ? loadBoardImages(groupPost.images) : Promise.resolve({ imgs: [], failed: 0 })
     ]);
-    out.champImgs = champ.imgs;
-    out.groupImgs = group.imgs;
-    out.requested = (champPick ? champPick.images.length : 0) + (groupPost ? groupPost.images.length : 0);
-    out.loaded = champ.imgs.length + group.imgs.length;
-    out.failed = champ.failed + group.failed;
+    out.round.imgs = rImgs.imgs;
+    out.final.imgs = fImgs.imgs;
+    out.champImgs = fImgs.imgs;
+    out.groupImgs = gImgs.imgs;
+    out.round.requested = roundPost ? Math.min(4, roundPost.images.length) : 0;
+    out.round.loaded = rImgs.imgs.length;
+    out.round.failed = rImgs.failed;
+    out.final.requested = finalPost ? Math.min(4, finalPost.images.length) : 0;
+    out.final.loaded = fImgs.imgs.length;
+    out.final.failed = fImgs.failed;
+    out.requested = (roundPost ? Math.min(4, roundPost.images.length) : 0)
+      + (finalPost ? Math.min(4, finalPost.images.length) : 0)
+      + (groupPost ? Math.min(4, groupPost.images.length) : 0);
+    out.loaded = rImgs.imgs.length + fImgs.imgs.length + gImgs.imgs.length;
+    out.failed = rImgs.failed + fImgs.failed + gImgs.failed;
     if (out.requested > out.loaded) out.error = `사진 ${out.requested}장 중 ${out.loaded}장만 불러왔어요`;
-    if (!champPick) out.error = out.error || `게시판에 이 주(날짜) 우승팀 사진 글이 없어요`;
-    if (champFallback) console.log("[1시트] '우승' 표기 없는 날짜만 맞는 사진 글을 우승팀 사진으로 사용", champPick.content);
-    console.log("[1시트] 게시판 사진", { wkNum, champ: out.champImgs.length, group: out.groupImgs.length, fallback: champFallback, error: out.error });
+    if (!finalPost && !roundPost) out.error = out.error || `게시판에 이 주(날짜) 우승팀 사진 글이 없어요`;
+    if (fallbackPost) console.log("[1시트] '우승' 표기 없는 날짜만 맞는 사진 글을 우승팀 사진으로 사용", fallbackPost.content);
+    console.log("[1시트] 게시판 사진", {
+      wkNum, mode,
+      round: out.round.imgs.length, final: out.final.imgs.length, group: out.groupImgs.length,
+      roundPost: roundPost && String(roundPost.content || "").slice(0, 40),
+      finalPost: finalPost && String(finalPost.content || "").slice(0, 40),
+      fallback: !!fallbackPost, error: out.error
+    });
     return out;
   } catch (e) {
-    out.error = "사진을 불러오지 못했어요: " + e.message;
+    out.error = out.boardError = "사진을 불러오지 못했어요: " + e.message;
     console.warn("[1시트] 게시판 사진 조회 실패", e);
     return out;
   }
@@ -3874,15 +4022,56 @@ async function buildReportSheet(opts) {
     if (refreshed) renderAll();
   }
   const article = buildArticleData();
-  const { standings, champText, finalsText, gameLogs, pStats, coldCount } = article;
-  const photos = await findWeeklyBoardPhotos(currentRecDate);
-  const { wkNum, champImgs, groupImgs } = photos;
+  const { standings, champText, finalsText, gameLogs, pStats, coldCount, champion, tournament } = article;
+  const photos = await findWeeklyBoardPhotos(currentRecDate, article);
+  const { wkNum, groupImgs } = photos;
 
   const W = 1080;
   const contentW = W - 96;
-  const champPhoto = computePhotoLayout(champImgs, contentW);
+  const shortDate = currentRecDate.slice(5).replace("-", "/");
   const groupPhoto = computePhotoLayout(groupImgs, contentW);
-  const champSectionH = champPhoto.layouts.length ? champPhoto.sectionH : 56 + 220 + 34;
+
+  // 🏆 우승 사진 섹션 — 통합/단일이면 1개, 라운드·대항전 우승이 다르면 2개 (v71)
+  const photoSections = [];
+  const pushPhotoSection = (label, entry) => {
+    const layout = computePhotoLayout((entry && entry.imgs) || [], contentW);
+    const team = entry && entry.team;
+    const teamTxt = team ? `${team.dot} ${team.name}` : "";
+    const title = label
+      ? `W${wkNum} ${label} 우승팀 사진${team ? " · " + teamTxt : ""}`
+      : `W${wkNum} 우승팀 사진`;
+    const asked = (entry && entry.requested) || 0;
+    const loadFail = !layout.layouts.length && (!!photos.boardError || asked > 0);
+    photoSections.push({
+      title,
+      layouts: layout.layouts,
+      sectionH: layout.sectionH,
+      msg: loadFail
+        ? "우승팀 사진을 불러오지 못했어요"
+        : (label ? `${label} 우승팀${team ? `(${teamTxt})` : ""} 사진 없음` : "우승팀 사진 없음"),
+      sub: loadFail
+        ? (photos.boardError || photos.error || "사진을 불러오지 못했어요")
+        : (label
+          ? `게시판에 '${shortDate} ${team ? team.name : ""} 우승' 사진을 올려 주세요`
+          : `게시판에 '${shortDate} 우승팀' 사진을 올린 뒤 다시 발행해 주세요`)
+    });
+  };
+  if (photos.mode === "split") {
+    pushPhotoSection("라운드", photos.round);
+    pushPhotoSection("대항전", photos.final);
+  } else {
+    pushPhotoSection("", photos.final);
+  }
+  const champBlockH = photoSections.reduce((sum, s, i) =>
+    sum + (s.layouts.length ? s.sectionH : 56 + 220 + 34) + (i > 0 ? 26 : 0), 0);
+
+  // 대항전 결과(준결승·결승) 높이
+  const tourRows = tournament.length;
+  const tourH = tourRows ? 86 + tourRows * 38 : 0;
+
+  // 헤드라인 배너 — 라운드/대항전이 다르면 두 줄
+  const split = photos.mode === "split";
+  const bannerH = split ? 236 : 148;
 
   // 💬 한줄평(소회) — 캔버스 폭에 맞춰 줄바꿈
   const commentText = buildMatchComment(article);
@@ -3895,7 +4084,7 @@ async function buildReportSheet(opts) {
   const rowH = 44;
   const gameRows = Math.max(1, gameLogs.length);
   const statRows = Math.max(1, top3.length);
-  const H = 820 + champSectionH + (groupPhoto.sectionH ? groupPhoto.sectionH + 26 : 0) + standings.length * 46 + gameRows * 40 + statRows * rowH + (commentBoxH ? commentBoxH + 26 : 0);
+  const H = 820 + (bannerH - 148) + champBlockH + tourH + (groupPhoto.sectionH ? groupPhoto.sectionH + 26 : 0) + standings.length * 46 + gameRows * 40 + statRows * rowH + (commentBoxH ? commentBoxH + 26 : 0);
 
   const canvas = document.createElement("canvas");
   canvas.width = W;
@@ -3919,32 +4108,43 @@ async function buildReportSheet(opts) {
   ctx.font = "bold 54px Pretendard, sans-serif";
   ctx.fillText("토요 아침 농구 경기 리포트", 48, 138);
 
-  // Headline Banner
+  // Headline Banner — 라운드 우승과 대항전 우승을 따로 (v71)
   ctx.fillStyle = "#224438";
-  ctx.fillRect(48, 174, W - 96, 148);
+  ctx.fillRect(48, 174, W - 96, bannerH);
   ctx.fillStyle = "#ffd5bd";
   ctx.font = "bold 24px Pretendard, sans-serif";
   ctx.fillText("TODAY'S CHAMPION", 76, 214);
   ctx.fillStyle = "#ffffff";
-  ctx.font = "bold 48px Pretendard, sans-serif";
-  ctx.fillText(`${champText} 최종 우승!`, 76, 272);
-  if (finalsText) {
+  if (split) {
+    ctx.font = "bold 42px Pretendard, sans-serif";
+    ctx.fillText(`🏆 라운드 우승  ${champion.round.dot} ${champion.round.name}`, 76, 272);
+    ctx.fillText(`대항전 우승  ${champion.final.dot} ${champion.final.name}`, 76, 330);
     ctx.fillStyle = "rgba(255,255,255,0.82)";
     ctx.font = "22px Pretendard, sans-serif";
-    ctx.fillText(finalsText + (coldCount ? ` · 콜드 ${coldCount}회` : ""), 76, 306);
+    const bannerSub = `예선 ${champion.round.w}승 ${champion.round.l}패(1위)와는 다른 팀이 토너먼트 정상에` + (coldCount ? ` · 콜드 ${coldCount}회` : "");
+    ctx.fillText(bannerSub, 76, 372);
+  } else {
+    ctx.font = "bold 44px Pretendard, sans-serif";
+    const head = champion.hasFinal
+      ? `🏆 통합 우승: ${champion.final.dot} ${champion.final.name}`
+      : `${champText} 최종 우승!`;
+    ctx.fillText(head, 76, 272);
+    if (finalsText) {
+      ctx.fillStyle = "rgba(255,255,255,0.82)";
+      ctx.font = "22px Pretendard, sans-serif";
+      ctx.fillText(finalsText + (coldCount ? ` · 콜드 ${coldCount}회` : ""), 76, 306);
+    }
   }
 
-  let y = 372;
+  let y = 174 + bannerH + 50;
 
-  // Weekly Champion Photo Section (없으면 안내 박스)
-  const shortDate = currentRecDate.slice(5).replace("-", "/");
-  const champBoxTitle = photos.requested > 0 ? "우승팀 사진을 불러오지 못했어요" : "우승팀 사진 없음";
-  const champBoxSub = photos.requested > 0
-    ? (photos.error || "사진을 불러오지 못했어요")
-    : (/불러오지 못했/.test(photos.error) ? photos.error : `게시판에 '${shortDate} 우승팀' 사진을 올린 뒤 다시 발행해 주세요`);
-  y = champPhoto.layouts.length
-    ? drawPhotoSection(ctx, `W${wkNum} 우승팀 사진`, champPhoto.layouts, champPhoto.sectionH, y, W)
-    : drawPhotoPlaceholder(ctx, `W${wkNum} 우승팀 사진`, y, W, champBoxTitle, champBoxSub);
+  // 우승팀 사진 — 통합/단일 1개, 라운드·대항전 2개 (없으면 점선 안내 박스)
+  photoSections.forEach((sec, i) => {
+    if (i > 0) y += 26;
+    y = sec.layouts.length
+      ? drawPhotoSection(ctx, sec.title, sec.layouts, sec.sectionH, y, W)
+      : drawPhotoPlaceholder(ctx, sec.title, y, W, sec.msg, sec.sub);
+  });
 
   // Standings Section
   ctx.fillStyle = "#1c1917";
@@ -3964,6 +4164,32 @@ async function buildReportSheet(opts) {
     ctx.fillText(`${r.w}승 ${r.l}패   득 ${r.pf} / 실 ${r.pa} (${diff >= 0 ? "+" + diff : diff})`, 430, y);
     y += 46;
   });
+
+  // 대항전 결과 (준결승·결승) — 팀 순위 바로 아래, 게임별 스코어 위 (v71)
+  if (tourRows) {
+    y += 26;
+    ctx.fillStyle = "#1c1917";
+    ctx.font = "bold 28px Pretendard, sans-serif";
+    ctx.fillText("대항전 결과", 48, y);
+    y += 18;
+    ctx.fillRect(48, y, W - 96, 3);
+    y += 36;
+    tournament.forEach(t => {
+      ctx.fillStyle = t.stage === "결승" ? "#1c1917" : "#6b635a";
+      ctx.font = "bold 22px Pretendard, sans-serif";
+      ctx.fillText(t.stage, 56, y);
+      ctx.fillStyle = "#1c1917";
+      ctx.font = "bold 22px JetBrains Mono, monospace";
+      ctx.fillText(`${t.a.dot} ${t.a.name}  ${t.s1} : ${t.s2}  ${t.b.dot} ${t.b.name}`, 190, y);
+      if (t.winner) {
+        ctx.fillStyle = "#e05a1b";
+        ctx.font = "bold 20px Pretendard, sans-serif";
+        ctx.fillText(`${t.winner.dot} ${t.winner.name} 우승`, 780, y);
+      }
+      y += 38;
+    });
+    y += 6;
+  }
 
   // Game-by-game Scores + Top Scorer (above player stats)
   y += 22;
@@ -4090,8 +4316,12 @@ document.getElementById("btnExportSheet").addEventListener("click", async () => 
   try {
     const res = await buildReportSheet({ refresh: true, download: true });
     const p = res.photos;
-    if (p.champImgs.length > 0) {
-      showToast(res.refreshed ? `✅ 최신 기록·사진으로 업데이트했어요 (우승팀 사진 ${p.champImgs.length}장)` : `우승팀 사진 ${p.champImgs.length}장으로 만들었어요 (서버 갱신 실패)`);
+    if (p.mode === "split") {
+      const r = p.round, f = p.final;
+      const msg = `라운드 ${r.team ? r.team.dot + r.team.name : ""} 사진 ${r.imgs.length}장 · 대항전 ${f.team ? f.team.dot + f.team.name : ""} 사진 ${f.imgs.length}장`;
+      showToast((res.refreshed ? "✅ " : "") + msg);
+    } else if (p.final.imgs.length > 0) {
+      showToast(res.refreshed ? `✅ 최신 기록·사진으로 업데이트했어요 (우승팀 사진 ${p.final.imgs.length}장)` : `우승팀 사진 ${p.final.imgs.length}장으로 만들었어요 (서버 갱신 실패)`);
     } else {
       showToast("⚠️ " + (/불러오지 못했/.test(p.error) ? p.error : `이 날짜(${currentRecDate}) 우승팀 사진이 게시판에 없어요 — 사진을 올리면 1시트에 실립니다`));
     }
