@@ -870,7 +870,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v74</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v75</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -920,7 +920,7 @@
           <img src="ytb-logo.jpg" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         </a>
         <div style="min-width:0;">
-          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v74</span></h1>
+          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v75</span></h1>
           <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
@@ -1108,6 +1108,7 @@
         <button class="btn btn-primary" id="btnGenerate">⚡ 밸런스 팀 자동 편성</button>
         <button class="btn" id="btnToggleTeamLock">🔒 팀 확정</button>
         <button class="btn" id="btnCopyKakao">📋 카톡방 공지용 텍스트</button>
+        <button class="btn" id="btnTextTeam">📝 텍스트로 팀 넣기</button>
       </div>
 
       <div id="kakaoBox" style="display:none;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;">
@@ -1119,6 +1120,34 @@
           </div>
         </div>
         <pre id="kakaoPreview" style="margin:0;white-space:pre-wrap;font-family:inherit;font-size:13.5px;line-height:1.5;user-select:text;-webkit-user-select:text;"></pre>
+      </div>
+
+      <!-- 📝 텍스트로 팀 넣기 (v75) — 카톡·메모로 짜 둔 팀 배분을 그대로 반영 -->
+      <div id="textTeamBox" style="display:none;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:13px;">📝 텍스트로 팀 넣기</strong>
+          <button class="btn btn-sm" id="btnCloseTextTeam">닫기</button>
+        </div>
+        <textarea id="textTeamInput" rows="7" style="width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-family:inherit;font-size:13px;line-height:1.45;resize:vertical;" placeholder="팀 배분 텍스트를 그대로 붙여넣으세요.
+
+예1) 2팀
+⚪ 백팀: 김인기, 하태환, 이창권
+⚫ 흑팀: 박성철, 정영대
+
+예2) 게임별
+[Game 1]
+백팀(8): 김인기, 하태환
+흑팀(8): 박성철, 정영대
+
+· 1게임·2게임·3게임([Game 1]) 구분이 있으면 게임별로 들어갑니다.
+· 구분이 없으면 그 편성이 1·2·3게임 모두에 들어갑니다.
+· 텍스트에 있는데 출석이 안 된 멤버는 자동으로 출석 체크됩니다."></textarea>
+        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+          <button class="btn btn-sm" id="btnTextTeamPreview">미리보기</button>
+          <button class="btn btn-primary btn-sm" id="btnTextTeamApply">적용</button>
+          <button class="btn btn-sm" id="btnCloseTextTeam2">닫기</button>
+        </div>
+        <div id="textTeamPreviewArea" style="margin-top:8px;font-size:12.5px;line-height:1.6;color:var(--text-muted);white-space:pre-wrap;"></div>
       </div>
 
       <div class="swap-hint" id="swapHint">
@@ -2111,6 +2140,12 @@ function renderTeams() {
     btnGen.textContent = tc === 2 ? "⚡ 1·2·3게임 한번에 짜기" : "⚡ 밸런스 팀 자동 편성";
     btnGen.disabled = isTeamsLocked;
     btnGen.style.opacity = isTeamsLocked ? "0.5" : "";
+  }
+  const btnTextTeam = document.getElementById("btnTextTeam");
+  if (btnTextTeam) {
+    btnTextTeam.disabled = isTeamsLocked;
+    btnTextTeam.style.opacity = isTeamsLocked ? "0.5" : "";
+    if (isTeamsLocked) document.getElementById("textTeamBox").style.display = "none";
   }
   const btnTeamLock = document.getElementById("btnToggleTeamLock");
   if (btnTeamLock) {
@@ -3430,6 +3465,305 @@ document.getElementById("btnCloseTeamKakao").addEventListener("click", () => {
   document.getElementById("kakaoBox").style.display = "none";
 });
 
+/* ============================================================
+   📝 v75: 텍스트로 팀 배분 수동 반영
+   · 카톡·메모로 짜 둔 팀 배분 텍스트를 붙여넣으면 팀 편성에 그대로 넣는다.
+   · 기존 자동 편성 알고리즘·2/3팀 토글·게임 구조·경기 기록은 건드리지 않는다.
+   ============================================================ */
+const TEXT_TEAM_ALIAS_TO_IDX = {
+  "화이트팀": 0, "화이트": 0, "백팀": 0, "백": 0, "white": 0, "a팀": 0, "1팀": 0,
+  "블랙팀": 1, "블랙": 1, "흑팀": 1, "흑": 1, "black": 1, "b팀": 1, "2팀": 1,
+  "레드팀": 2, "레드": 2, "홍팀": 2, "홍": 2, "red": 2, "c팀": 2, "3팀": 2
+};
+const TEXT_TEAM_ALIAS_SRC = Object.keys(TEXT_TEAM_ALIAS_TO_IDX)
+  .sort((a, b) => b.length - a.length)
+  .map(s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+  .join("|");
+/* 줄 맨 앞(불릿·번호·괄호를 걷어낸 뒤)에 팀 이름이 오고, 그 뒤가 구분자·\"N명\"·줄끝일 때만 팀 헤더로 본다.
+   → \"백승호\", \"홍길동\" 같은 이름이 팀 이름으로 잘못 잡히지 않는다. */
+const TEXT_TEAM_HEADER_RE = new RegExp(
+  "^(?:(⚪|⚫|🔴)\\s*)?(" + TEXT_TEAM_ALIAS_SRC + ")(?=$|[\\s:：\\-–—/(\\[\\]{},)]|\\d+\\s*명)",
+  "i"
+);
+const TEXT_GAME_HEADER_RE = /^(?:\[?\s*(?:game|게임)\s*([1-3])\s*\]?|\[?\s*g\s*([1-3])\s*\]?|\[?\s*([1-3])\s*(?:게임|game|g)\s*\]?)$/i;
+
+function textLineStarter(line) {
+  return String(line || "").replace(/\uFE0F/g, "")
+    .replace(/^(?:[\s•·‣▪◦*\-–—#>\[\](){}<>]|\d+\s*[.)]\s*)+/, "")
+    .trim();
+}
+
+function textTeamProbe(line) {
+  return textLineStarter(line).replace(/[\s\]\)\}.,:：]+$/, "");
+}
+
+function textNameKey(s) {
+  return String(s || "").replace(/[\s\u00a0\uFE0F]/g, "").replace(/[_\-–—]/g, "").toLowerCase();
+}
+
+function textNameTokens(seg) {
+  const cleaned = String(seg || "")
+    .replace(/[\(（\[][^\)）\]]*[\)）\]]/g, " ")
+    .replace(/[♡♥★☆]/g, " ")
+    .replace(/[+＋]\s*\d+/g, " ")
+    .replace(/[,;\/|·•‣▪◦]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!cleaned) return [];
+  return cleaned.split(" ")
+    .map(t => t.replace(/^[\-–—*#>]+/, "").replace(/[\-–—*#>,]+$/, "").trim())
+    .filter(t => t && !/^\d+[.)]?$/.test(t));
+}
+
+function cleanTeamHeaderRest(s) {
+  return String(s || "")
+    .replace(/^\s*(?:[\(\[（]\s*\d+\s*명?\s*[\)\]）]|\d+\s*명)\s*/, "")
+    .replace(/^[\s:：\-–—=~▶▷>]+/, "")
+    .replace(/[\s:：\-–—=]+$/, "")
+    .trim();
+}
+
+function makeTextMemberMatcher(all) {
+  const list = (Array.isArray(all) ? all : [])
+    .map(m => ({ m, key: textNameKey(m.name) }))
+    .filter(x => x.key);
+  const exact = new Map();
+  list.forEach(x => { if (!exact.has(x.key)) exact.set(x.key, x); });
+  return function (token) {
+    const key = textNameKey(token);
+    if (!key) return null;
+    if (exact.has(key)) return { member: exact.get(key).m, how: "exact" };
+    const cands = list.filter(x => x.key.startsWith(key) || key.startsWith(x.key));
+    if (cands.length === 0) return null;
+    cands.sort((a, b) =>
+      (a.m.group === "guest" ? 1 : 0) - (b.m.group === "guest" ? 1 : 0) ||
+      a.key.length - b.key.length
+    );
+    return { member: cands[0].m, how: cands.length === 1 ? "prefix" : "fuzzy", others: cands.slice(1).map(x => x.m.name) };
+  };
+}
+
+/* 팀 배분 텍스트 → { ok, tc, teams, games, ids, detail, warnings, ... } */
+function parseTeamText(raw, all) {
+  const members = Array.isArray(all) ? all : getAllMembers();
+  const matchName = makeTextMemberMatcher(members);
+  const blocks = new Map();
+  const blank = () => ({ teams: [[], [], []], names: [[], [], []], unmatched: [], dups: [], fuzzies: [] });
+  const blockFor = (key) => { if (!blocks.has(key)) blocks.set(key, blank()); return blocks.get(key); };
+  let hasGame = false, curGame = 0, curTeam = -1;
+
+  const pushNames = (seg, key, teamIdx) => {
+    const blk = blockFor(key);
+    const idx = teamIdx < 0 ? 0 : teamIdx;
+    textNameTokens(seg).forEach(token => {
+      const r = matchName(token);
+      if (!r || !r.member) { blk.unmatched.push({ team: idx, token }); return; }
+      const m = r.member;
+      if (blk.teams.some(arr => arr.includes(m.id))) { blk.dups.push({ team: idx, name: m.name }); return; }
+      blk.teams[idx].push(m.id);
+      blk.names[idx].push(m.name);
+      if (r.how !== "exact") blk.fuzzies.push({ token, name: m.name, others: r.others || [] });
+    });
+  };
+
+  String(raw || "").split(/\r?\n/).forEach(rawLine => {
+    const probe = textTeamProbe(rawLine);
+    if (!probe) return;
+    const gm = probe.match(TEXT_GAME_HEADER_RE);
+    if (gm) {
+      const n = Number(gm[1] || gm[2] || gm[3]);
+      if (n >= 1 && n <= 3) { hasGame = true; curGame = n; curTeam = -1; return; }
+    }
+    if (probe.startsWith("🏀") || /^팀\s*편성/.test(probe) || /^총\s*\d+\s*명/.test(probe)) return; // 제목·요약 줄
+    const em = probe.match(/^(⚪|⚫|🔴)\s*$/);
+    if (em) {
+      curTeam = em[1] === "⚪" ? 0 : (em[1] === "⚫" ? 1 : 2);
+      blockFor(hasGame ? curGame : 0);
+      return;
+    }
+    String(rawLine).split(/[\/|]/).forEach(rawPiece => {
+      const pieceRaw = textLineStarter(rawPiece);
+      if (!pieceRaw) return;
+      const piece = pieceRaw.replace(/[\s\]\)\}.,:：]+$/, "");
+      const hm = piece.match(TEXT_TEAM_HEADER_RE);
+      if (hm) {
+        const idx = TEXT_TEAM_ALIAS_TO_IDX[String(hm[2] || "").toLowerCase()];
+        curTeam = (idx === undefined || idx === null) ? 0 : idx;
+        const key = hasGame ? curGame : 0;
+        blockFor(key);
+        const rest = cleanTeamHeaderRest(pieceRaw.slice(hm[0].length));
+        if (rest) pushNames(rest, key, curTeam);
+        return;
+      }
+      if (curTeam < 0) return;
+      pushNames(pieceRaw, hasGame ? curGame : 0, curTeam);
+    });
+  });
+
+  if (blocks.size === 0) {
+    return { ok: false, error: "백팀·흑팀 같은 팀 이름 줄을 찾지 못했어요. 예) ⚪ 백팀: 김인기, 하태환" };
+  }
+  const keys = Array.from(blocks.keys()).sort((a, b) => a - b);
+  const teamUsed = [false, false, false];
+  keys.forEach(k => {
+    blocks.get(k).teams.forEach((arr, i) => { if (arr.length) teamUsed[i] = true; });
+  });
+  if (!teamUsed[0] && !teamUsed[1] && !teamUsed[2]) {
+    return { ok: false, error: "팀 이름은 찾았는데 아는 이름이 하나도 없어요. 멤버 설정의 이름과 같은지 확인해 주세요." };
+  }
+  const tc = teamUsed[2] ? 3 : 2;
+
+  const detail = [];
+  const ids = new Set();
+  if (hasGame) {
+    keys.forEach(k => {
+      const b = blocks.get(k);
+      b.teams.forEach(arr => arr.forEach(id => ids.add(id)));
+      detail.push({ label: `Game ${k}`, block: b });
+    });
+  } else {
+    const b = blocks.get(0);
+    b.teams.forEach(arr => arr.forEach(id => ids.add(id)));
+    detail.push({ label: "", block: b });
+  }
+
+  const warnings = [];
+  let teams = null, games = null;
+  if (tc === 3) {
+    const srcKey = keys[0];
+    teams = blocks.get(srcKey).teams.map(arr => arr.slice());
+    if (hasGame && keys.length > 1) warnings.push(`게임 구분이 여러 개라 3팀은 Game ${srcKey} 편성으로 저장했어요.`);
+    if (!teamUsed[1]) warnings.push("흑팀에 아무도 없어요. 흑팀은 비어 있는 채로 저장됩니다.");
+  } else if (!hasGame) {
+    const b = blocks.get(0);
+    const t0 = b.teams[0].slice();
+    const t1 = b.teams[1].slice();
+    teams = [t0.slice(), t1.slice()];
+    games = [[t0.slice(), t1.slice()], [t0.slice(), t1.slice()], [t0.slice(), t1.slice()]];
+    if (!t1.length) warnings.push("흑팀에 아무도 없어요. 흑팀은 비어 있는 채로 저장됩니다.");
+  } else {
+    const prev = (() => { try { return loadTeamsResult(); } catch (e) { return null; } })();
+    const prevGames = (prev && prev.tc === 2 && Array.isArray(prev.games) && prev.games.length === 3) ? prev.games : null;
+    const toIds = (arr) => (Array.isArray(arr) ? arr : []).map(x => typeof x === "string" ? x : (x && x.id ? x.id : "")).filter(Boolean);
+    games = [null, null, null];
+    [1, 2, 3].forEach(n => {
+      if (blocks.has(n)) {
+        const bt = blocks.get(n).teams;
+        games[n - 1] = [bt[0].slice(), bt[1].slice()];
+      }
+    });
+    const first = blocks.get(keys[0]).teams;
+    const notes = [];
+    [0, 1, 2].forEach(i => {
+      if (games[i]) return;
+      if (prevGames && toIds(prevGames[i][0]).length + toIds(prevGames[i][1]).length > 0) {
+        games[i] = [toIds(prevGames[i][0]), toIds(prevGames[i][1])];
+        notes.push(`Game ${i + 1}은 기존 편성 유지`);
+      } else {
+        games[i] = [first[0].slice(), first[1].slice()];
+        notes.push(`Game ${i + 1}은 같은 편성으로 채움`);
+      }
+    });
+    if (keys.length < 3) warnings.push(notes.join(" · "));
+    teams = [games[0][0].slice(), games[0][1].slice()];
+    if (!first[1].length) warnings.push("흑팀에 아무도 없어요. 흑팀은 비어 있는 채로 저장됩니다.");
+  }
+
+  const inTeams = new Set();
+  (tc === 2 && games ? games : [teams]).forEach(g => g.forEach(arr => arr.forEach(id => inTeams.add(id))));
+  const checkedMembers = members.filter(m => m.att);
+  const missingAtt = checkedMembers.filter(m => !inTeams.has(m.id)).map(m => m.name);
+  const rec = (() => { try { return loadRecord(currentRecDate); } catch (e) { return null; } })();
+  const attSet = new Set(rec && Array.isArray(rec.attIds) ? rec.attIds : []);
+  ids.forEach(id => attSet.add(id));
+
+  return {
+    ok: true, tc, teams, games, ids: Array.from(ids), total: ids.size,
+    attAfter: attSet.size, attAdded: Array.from(ids).filter(id => !(rec && Array.isArray(rec.attIds) && rec.attIds.includes(id))).length,
+    detail, warnings, missingAtt, hasGame
+  };
+}
+
+function renderTextTeamPreview(parsed) {
+  const el = document.getElementById("textTeamPreviewArea");
+  if (!el) return;
+  if (!parsed || !parsed.ok) {
+    el.innerHTML = `<span style="color:#dc2626;font-weight:600;">⚠️ ${parsed && parsed.error ? parsed.error : "팀 배분을 읽지 못했어요."}</span>`;
+    return;
+  }
+  const out = [];
+  out.push(`<b style="color:var(--text);">✅ ${parsed.tc}팀 · 텍스트에서 ${parsed.total}명 · 적용하면 출석 ${parsed.attAfter}명${parsed.attAdded > 0 ? ` (+${parsed.attAdded})` : ""}</b>`);
+  parsed.detail.forEach(d => {
+    if (d.label) out.push(`<b style="color:var(--text);">[${d.label}]</b>`);
+    d.block.names.forEach((names, i) => {
+      if (i >= parsed.tc) return;
+      const meta = TEAM_META[i];
+      out.push(`${meta.dot} ${meta.name}(${names.length})${names.length ? ": " + names.join(", ") : " — 없음"}`);
+    });
+    d.block.unmatched.forEach(u => out.push(`<span style="color:#dc2626;">⚠️ 매칭 안 됨${d.label ? " · " + d.label : ""} ${TEAM_META[u.team] ? TEAM_META[u.team].name : ""}: ${u.token}</span>`));
+    d.block.dups.forEach(x => out.push(`<span style="color:#b45309;">⚠️ 같은 편성에 중복: ${x.name}</span>`));
+    d.block.fuzzies.forEach(f => out.push(`<span style="color:#0369a1;">ℹ️ ${f.token} → ${f.name}${f.others && f.others.length ? ` (다른 후보: ${f.others.join(", ")})` : ""}</span>`));
+  });
+  parsed.warnings.forEach(w => out.push(`<span style="color:#0369a1;">ℹ️ ${w}</span>`));
+  if (parsed.missingAtt && parsed.missingAtt.length) {
+    out.push(`<span>ℹ️ 텍스트에 없던 출석자 ${parsed.missingAtt.length}명은 팀 뒤에 자동으로 붙습니다: ${parsed.missingAtt.join(", ")}</span>`);
+  }
+  el.innerHTML = out.join("\n");
+}
+
+function applyTextTeams() {
+  if (!isAdmin()) { showToast("운영진만 팀을 넣을 수 있어요"); return; }
+  const rec0 = loadRecord(currentRecDate);
+  if (rec0 && rec0.teamsLocked) { showToast("🔒 팀이 확정(고정)되어 있어 넣을 수 없어요."); return; }
+  const raw = (document.getElementById("textTeamInput").value || "").trim();
+  const parsed = parseTeamText(raw, getAllMembers());
+  renderTextTeamPreview(parsed);
+  if (!parsed.ok || !parsed.total) { showToast(parsed.error || "이름을 찾지 못했어요"); return; }
+
+  const rec = getRecord(currentRecDate);
+  const set = new Set(Array.isArray(rec.attIds) ? rec.attIds : []);
+  const before = set.size;
+  parsed.ids.forEach(id => set.add(id));
+  rec.attIds = Array.from(set);
+  saveRecord(currentRecDate, rec);
+
+  teamCountMode = parsed.tc;
+  swapPick = null;
+  const stamp = new Date().toISOString();
+  if (parsed.tc === 2) {
+    const games = parsed.games.map(g => [g[0].slice(), g[1].slice()]);
+    saveTeamsResult({ tc: 2, teams: games[0].map(a => a.slice()), games, updatedAt: stamp });
+  } else {
+    saveTeamsResult({ tc: parsed.tc, teams: parsed.teams.map(a => a.slice()), updatedAt: stamp });
+  }
+  const added = rec.attIds.length - before;
+  renderAll();
+  document.getElementById("textTeamBox").style.display = "none";
+  showToast(`📝 텍스트 편성 반영 (${parsed.tc}팀 · ${parsed.total}명${added > 0 ? ` · 출석 ${added}명 추가` : ""})`);
+}
+
+document.getElementById("btnTextTeam").addEventListener("click", () => {
+  if (!isAdmin()) { showToast("운영진만 팀을 넣을 수 있어요"); return; }
+  const rec = loadRecord(currentRecDate);
+  if (rec && rec.teamsLocked) { showToast("🔒 팀이 확정(고정)되어 있어 넣을 수 없어요."); return; }
+  const box = document.getElementById("textTeamBox");
+  const kakao = document.getElementById("kakaoBox");
+  if (kakao) kakao.style.display = "none";
+  box.style.display = box.style.display === "block" ? "none" : "block";
+  if (box.style.display === "block") document.getElementById("textTeamInput").focus();
+});
+document.getElementById("btnTextTeamPreview").addEventListener("click", () => {
+  const raw = document.getElementById("textTeamInput").value || "";
+  renderTextTeamPreview(parseTeamText(raw, getAllMembers()));
+});
+document.getElementById("btnTextTeamApply").addEventListener("click", applyTextTeams);
+document.getElementById("btnCloseTextTeam").addEventListener("click", () => {
+  document.getElementById("textTeamBox").style.display = "none";
+});
+document.getElementById("btnCloseTextTeam2").addEventListener("click", () => {
+  document.getElementById("textTeamBox").style.display = "none";
+});
+
 function applyBulkNames(replaceMode) {
   const raw = document.getElementById("bulkNamesInput").value.trim();
   const msgEl = document.getElementById("bulkResultMsg");
@@ -4559,7 +4893,7 @@ function applyRoleUI() {
   // Hide/show admin-only controls
   const adminSelectors = [
     "#btnAskReset", "#btnRestoreFull", "#adminPushCard", "#btnAdminPush", "#pushSubsCard", "#btnSaveTodayAttend", ".guest-box",
-    "#btnGenerate", "#btnToggleTeamLock", "#teamCountToggle", "#swapHint",
+    "#btnGenerate", "#btnToggleTeamLock", "#teamCountToggle", "#swapHint", "#btnTextTeam",
     "#btnSaveRecord", "#btnAskResetRec", "#btnRestoreRec", "#btnToggleLockRec", "#roundToggle",
     '[data-tab="members"]'
   ];
