@@ -514,6 +514,17 @@
     font-weight: 700;
     text-align: right;
   }
+  /* 좁은 화면(360~414px)에서 팀 이름이 잘리지 않도록 경기 줄 간격을 줄인다 (v75) */
+  @media (max-width: 560px) {
+    .match-row {
+      grid-template-columns: 36px minmax(0, 1fr) 44px 8px 44px minmax(0, 1fr);
+      gap: 4px;
+      font-size: 12.5px;
+    }
+    .match-label { font-size: 10px; }
+    .match-row .home-pill { font-size: 9px; padding: 0 3px; margin-right: 2px; }
+    .match-row .away-word { display: none; }
+  }
   /* 선수 개인 기록 — 좌우 2단은 화면이 넓을 때만 (360~414px 깨짐 방지) */
   .player-stat-board {
     display: grid;
@@ -2829,7 +2840,7 @@ function renderRecord() {
         <input type="number" inputmode="numeric" class="score-in" value="${s1}" placeholder="-">
         <span style="text-align:center;color:var(--text-muted);">:</span>
         <input type="number" inputmode="numeric" class="score-in" value="${s2}" placeholder="-">
-        <span class="match-team">${t2.dot}${t2.name} <span style="font-size:10px;color:var(--text-muted);font-weight:500;">어웨이</span></span>
+        <span class="match-team">${t2.dot}${t2.name} <span class="away-word" style="font-size:10px;color:var(--text-muted);font-weight:500;">어웨이</span></span>
         ${diff >= 15 ? `<div class="cold-tag">⚡ ${diff}점차 콜드게임!</div>` : ""}
       `;
       const inputs = row.querySelectorAll("input");
