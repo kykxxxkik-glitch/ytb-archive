@@ -5108,17 +5108,23 @@ async function buildReportSheet(opts) {
     y += 18;
     ctx.fillRect(48, y, W - 96, 3);
     y += 36;
+    ctx.font = "bold 22px Pretendard, sans-serif";
+    const tourLabelW = tournament.reduce((mx, t) => Math.max(mx, ctx.measureText(t.stage).width), 0);
+    const tourScoreX = Math.min(Math.max(56 + tourLabelW + 18, 190), 520);
     tournament.forEach(t => {
+      ctx.textAlign = "left";
       ctx.fillStyle = t.final ? "#1c1917" : "#6b635a";
       ctx.font = "bold 22px Pretendard, sans-serif";
       ctx.fillText(t.stage, 56, y);
       ctx.fillStyle = "#1c1917";
       ctx.font = "bold 22px JetBrains Mono, monospace";
-      ctx.fillText(`${t.a.dot} ${t.a.name}  ${t.s1} : ${t.s2}  ${t.b.dot} ${t.b.name}`, 190, y);
+      ctx.fillText(`${t.a.dot} ${t.a.name}  ${t.s1} : ${t.s2}  ${t.b.dot} ${t.b.name}`, tourScoreX, y);
       if (t.winner) {
         ctx.fillStyle = "#e05a1b";
         ctx.font = "bold 20px Pretendard, sans-serif";
-        ctx.fillText(`${t.winner.dot} ${t.winner.name} 우승`, 780, y);
+        ctx.textAlign = "right";
+        ctx.fillText(`${t.winner.dot} ${t.winner.name}${t.final ? " 우승" : ""}`, W - 48, y);
+        ctx.textAlign = "left";
       }
       y += 38;
     });
@@ -5139,16 +5145,22 @@ async function buildReportSheet(opts) {
     ctx.fillText("입력된 경기 스코어가 없습니다.", 56, y);
     y += 40;
   } else {
+    ctx.font = "bold 22px Pretendard, sans-serif";
+    const logLabelW = gameLogs.reduce((mx, g) => Math.max(mx, ctx.measureText(g.label).width), 0);
+    const logScoreX = Math.min(Math.max(56 + logLabelW + 18, 200), 520);
     gameLogs.forEach(g => {
+      ctx.textAlign = "left";
       ctx.fillStyle = "#1c1917";
       ctx.font = "bold 22px Pretendard, sans-serif";
       ctx.fillText(g.label, 56, y);
       ctx.font = "bold 22px JetBrains Mono, monospace";
-      ctx.fillText(g.score, 200, y);
+      ctx.fillText(g.score, logScoreX, y);
       if (g.top) {
         ctx.fillStyle = "#e05a1b";
         ctx.font = "bold 20px Pretendard, sans-serif";
-        ctx.fillText(g.top, 520, y);
+        ctx.textAlign = "right";
+        ctx.fillText(g.top, W - 48, y);
+        ctx.textAlign = "left";
       }
       y += 40;
     });
