@@ -2692,7 +2692,7 @@ function renderDeFinals(rec, standings, finalsBox) {
     const winDiv = document.createElement("div");
     winDiv.style.cssText = "margin-top:10px;text-align:center;font-weight:700;color:var(--accent);font-size:14px;line-height:1.6;word-break:keep-all;";
     winDiv.innerHTML = `🏆 ${currentRecDate} 최종 우승: ${state.champion.dot} ${state.champion.name}`
-      + (state.runnerUp ? `<div style="font-size:12px;color:var(--text-muted);font-weight:600;">준우승: ${state.runnerUp.dot} ${state.runnerUp.name} · 4경기 승자와 5경기 승자가 겨루는 마지막 경기</div>` : "")
+      + (state.runnerUp ? `<div style="font-size:12px;color:var(--text-muted);font-weight:600;">준우승: ${state.runnerUp.dot} ${state.runnerUp.name} · 4경기 승자 vs 5경기 승자</div>` : "")
       + (state.third ? `<div style="font-size:12px;color:var(--text-muted);font-weight:600;">🥉 3위: ${state.third.dot} ${state.third.name}</div>` : "");
     finalsBox.appendChild(winDiv);
   }
