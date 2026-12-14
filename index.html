@@ -380,6 +380,13 @@
   .team-card.black { background: var(--team-black-bg); color: var(--team-black-tx); border-color: #3a3734; }
   .team-card.red { background: var(--team-red-bg); color: var(--team-red-tx); border-color: #a82828; }
   .team-card.green { background: var(--team-green-bg); color: var(--team-green-tx); border-color: #175c3a; }
+  /* v75: 4팀 4열에서는 카드가 좌아지므로 제목·수치를 줄여 한 줄에 담는다 */
+  @media (min-width: 1080px) {
+    .teams-grid.cols-4 .team-title { font-size: 15.5px; }
+    .teams-grid.cols-4 .team-stats { font-size: 10.5px; }
+    .teams-grid.cols-4 .t-row { padding: 7px 8px; }
+    .teams-grid.cols-4 .t-row-name { font-size: 13px; }
+  }
   .team-head {
     display: flex;
     align-items: center;
