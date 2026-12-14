@@ -11,9 +11,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="YTB 아카이브">
-<link rel="apple-touch-icon" href="icon-192.png?v=75">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=75">
-<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=75">
+<link rel="apple-touch-icon" href="icon-192.png?v=76">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=76">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=76">
 <style>
   :root {
     --bg: #f6f3ee;
@@ -475,6 +475,9 @@
   }
   .match-row:last-child { border-bottom: none; }
   .match-label { font-size: 11px; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+  .match-label { display: flex; flex-direction: column; justify-content: center; line-height: 1.12; }
+  .match-label .ml-main { font-weight: 700; }
+  .match-label .ml-sub { font-size: 8.5px; letter-spacing: -0.2px; opacity: 0.85; white-space: nowrap; }
   .match-team { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .match-team.right { text-align: right; }
   .match-team.home-team {
@@ -912,7 +915,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v75</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v76</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -962,7 +965,7 @@
           <img src="ytb-logo.jpg" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         </a>
         <div style="min-width:0;">
-          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v75</span></h1>
+          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v76</span></h1>
           <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
@@ -1803,16 +1806,39 @@ function getPairTeamIdx(rec, p, side) {
   const v = map[key];
   return v === undefined || v === null ? undefined : Number(v);
 }
-/* 4팀 더블 엘리미네이션 — 리그 1~4위로 대진이 정해지는 5경기 */
+/* 4팀 더블 엘리미네이션 — 리그 1~4위로 대진이 정해지는 6경기 (v76)
+   1경기 1위vs4위 · 2경기 2위vs3위 · 3경기 패자조 준결승(1·2경기 패자) ·
+   4경기 승자조 결승(1·2경기 승자) · 5경기 패자조 결승(4경기 패자 vs 3경기 승자) ·
+   6경기 최종 결승(4경기 승자 vs 5경기 승자) */
+const DE_SCHEMA = 2; // 2 = v76 6경기 구조 (1 = v75 이전 5경기 구조)
 const DE_MATCH_DEFS = [
-  { key: "de_m1", label: "1경기", stage: "1위 vs 4위", aSlot: "r1", bSlot: "r4" },
-  { key: "de_m2", label: "2경기", stage: "2위 vs 3위", aSlot: "r2", bSlot: "r3" },
-  { key: "de_m3", label: "3경기", stage: "승자조 결승", aSlot: "w1", bSlot: "w2" },
-  { key: "de_m4", label: "4경기", stage: "패자조 결승", aSlot: "l1", bSlot: "l2" },
-  { key: "de_m5", label: "5경기", stage: "최종 결승", aSlot: "w3", bSlot: "w4" }
+  { key: "de_m1", label: "1경기", stage: "1위 vs 4위", short: "1·4위", aSlot: "r1", bSlot: "r4" },
+  { key: "de_m2", label: "2경기", stage: "2위 vs 3위", short: "2·3위", aSlot: "r2", bSlot: "r3" },
+  { key: "de_m3", label: "3경기", stage: "패자조 준결승", short: "패자조", aSlot: "l1", bSlot: "l2" },
+  { key: "de_m4", label: "4경기", stage: "승자조 결승", short: "승자조", aSlot: "w1", bSlot: "w2" },
+  { key: "de_m5", label: "5경기", stage: "패자조 결승", short: "패자조", aSlot: "l4", bSlot: "w3" },
+  { key: "de_m6", label: "6경기", stage: "최종 결승", short: "결승", aSlot: "w4", bSlot: "w5", final: true }
 ];
+/* v75까지 저장된 5경기 포맷(de_m3=승자조 결승, de_m4=패자조 1차, de_m5=최종)을
+   새 번호로 안전하게 옮긴다. 새 5경기(패자조 결승)는 옛 대진이 없어 비우고,
+   옛 최종(5경기)은 대진이 달라 de_legacy_m5로만 보존한다. */
+function isDeLegacy(de) {
+  if (!de || typeof de !== "object") return false;
+  if (Number(de.mv) >= DE_SCHEMA) return false;
+  if (de.de_m6 !== undefined) return false;
+  return Array.isArray(de.de_m3) || Array.isArray(de.de_m4) || Array.isArray(de.de_m5);
+}
 function getDeScores(rec) {
-  const de = (rec && rec.finals && rec.finals.de && typeof rec.finals.de === "object") ? rec.finals.de : {};
+  let de = (rec && rec.finals && rec.finals.de && typeof rec.finals.de === "object") ? rec.finals.de : {};
+  if (isDeLegacy(de)) {
+    de = Object.assign({}, de, {
+      de_m3: de.de_m4,
+      de_m4: de.de_m3,
+      de_m5: ["", ""],
+      de_m6: ["", ""],
+      de_legacy_m5: de.de_m5
+    });
+  }
   const out = {};
   DE_MATCH_DEFS.forEach(d => {
     const v = de[d.key];
@@ -1825,7 +1851,7 @@ function deScoreDecided(v) {
   if (v[0] === "" || v[1] === "" || v[0] === undefined || v[1] === undefined) return false;
   return !isNaN(Number(v[0])) && !isNaN(Number(v[1]));
 }
-/* 리그 순위 4행 → 더블 엘리미네이션 5경기 대진·승자·패자·최종 우승 */
+/* 리그 순위 4행 → 더블 엘리미네이션 6경기 대진·승자·패자·최종 우승 */
 function getDeState(rec, standings) {
   const rows = Array.isArray(standings) ? standings.slice(0, 4) : [];
   const scores = getDeScores(rec);
@@ -1841,17 +1867,23 @@ function getDeState(rec, standings) {
   const m2 = { a: rows[1] || null, b: rows[2] || null, v: scores.de_m2 };
   m1.w = winnerOf(m1.a, m1.b, m1.v); m1.l = loserOf(m1.a, m1.b, m1.v);
   m2.w = winnerOf(m2.a, m2.b, m2.v); m2.l = loserOf(m2.a, m2.b, m2.v);
-  const m3 = { a: m1.w, b: m2.w, v: scores.de_m3 };
+  // 3경기 패자조 준결승 — 1·2경기 패자 (진 팀은 탈락)
+  const m3 = { a: m1.l, b: m2.l, v: scores.de_m3 };
   m3.w = winnerOf(m3.a, m3.b, m3.v); m3.l = loserOf(m3.a, m3.b, m3.v);
-  const m4 = { a: m1.l, b: m2.l, v: scores.de_m4 };
+  // 4경기 승자조 결승 — 1·2경기 승자
+  const m4 = { a: m1.w, b: m2.w, v: scores.de_m4 };
   m4.w = winnerOf(m4.a, m4.b, m4.v); m4.l = loserOf(m4.a, m4.b, m4.v);
-  const m5 = { a: m3.w, b: m4.w, v: scores.de_m5 };
+  // 5경기 패자조 결승 — 4경기 패자 vs 3경기 승자 (진 팀은 3위)
+  const m5 = { a: m4.l, b: m3.w, v: scores.de_m5 };
   m5.w = winnerOf(m5.a, m5.b, m5.v); m5.l = loserOf(m5.a, m5.b, m5.v);
-  const list = [m1, m2, m3, m4, m5].map((m, i) => Object.assign({}, DE_MATCH_DEFS[i], m, {
+  // 6경기 최종 결승 — 4경기 승자 vs 5경기 승자
+  const m6 = { a: m4.w, b: m5.w, v: scores.de_m6 };
+  m6.w = winnerOf(m6.a, m6.b, m6.v); m6.l = loserOf(m6.a, m6.b, m6.v);
+  const list = [m1, m2, m3, m4, m5, m6].map((m, i) => Object.assign({}, DE_MATCH_DEFS[i], m, {
     ready: !!(m.a && m.b),
     tie: !!(deScoreDecided(m.v) && Number(m.v[0]) === Number(m.v[1]))
   }));
-  return { scores, matches: list, m1, m2, m3, m4, m5, champion: m5.w, runnerUp: m5.l };
+  return { scores, matches: list, m1, m2, m3, m4, m5, m6, champion: m6.w, runnerUp: m6.l, third: m5.l };
 }
 
 function getRuleMessage(n) {
@@ -2602,8 +2634,9 @@ function computeStandings(rec, tc) {
   return rows;
 }
 
-/* 4팀 더블 엘리미네이션 5경기 입력 카드 (v75)
-   1경기 리그1위 vs 4위 · 2경기 2위 vs 3위 · 3경기 승자조 결승 · 4경기 패자조 결승 · 5경기 최종 결승 */
+/* 4팀 더블 엘리미네이션 6경기 입력 카드 (v76)
+   1경기 리그1위 vs 4위 · 2경기 2위 vs 3위 · 3경기 패자조 준결승 · 4경기 승자조 결승 ·
+   5경기 패자조 결승 · 6경기 최종 결승 */
 function renderDeFinals(rec, standings, finalsBox) {
   const state = getDeState(rec, standings);
   const rankOf = (row) => {
@@ -2619,7 +2652,7 @@ function renderDeFinals(rec, standings, finalsBox) {
   };
   const guide = document.createElement("div");
   guide.style.cssText = "font-size:11.5px;color:var(--text-muted);margin-bottom:6px;line-height:1.5;";
-  guide.innerHTML = "1경기: 리그 1위 vs 4위 · 2경기: 2위 vs 3위 · 3경기: 승자조 결승 · 4경기: 패자조 결승 · 5경기: 최종 결승";
+  guide.innerHTML = "1경기: 리그 1위 vs 4위 · 2경기: 2위 vs 3위 · 3경기: 패자조 준결승 · 4경기: 승자조 결승 · 5경기: 패자조 결승 · 6경기: 최종 결승";
   finalsBox.appendChild(guide);
 
   const putScore = (key, side, val) => {
@@ -2629,6 +2662,7 @@ function renderDeFinals(rec, standings, finalsBox) {
     const cur = getDeScores(rec)[key].slice();
     cur[side] = val;
     rec.finals.de[key] = cur;
+    rec.finals.de.mv = DE_SCHEMA;
     saveRecord(currentRecDate, rec);
     renderRecord();
   };
@@ -2638,7 +2672,7 @@ function renderDeFinals(rec, standings, finalsBox) {
     row.className = "match-row";
     const editable = m.ready && !rec.locked;
     row.innerHTML = `
-      <span class="match-label" title="${m.stage}">${m.label}</span>
+      <span class="match-label" title="${m.stage}"><span class="ml-main">${m.label}</span><span class="ml-sub">${m.short}</span></span>
       ${teamSpan(m.a, true)}
       <input type="number" inputmode="numeric" class="score-in" value="${m.v[0]}" placeholder="-">
       <span style="text-align:center;color:var(--text-muted);">:</span>
@@ -2658,7 +2692,8 @@ function renderDeFinals(rec, standings, finalsBox) {
     const winDiv = document.createElement("div");
     winDiv.style.cssText = "margin-top:10px;text-align:center;font-weight:700;color:var(--accent);font-size:14px;line-height:1.6;";
     winDiv.innerHTML = `🏆 ${currentRecDate} 최종 우승: ${state.champion.dot} ${state.champion.name}`
-      + (state.runnerUp ? `<div style="font-size:12px;color:var(--text-muted);font-weight:600;">준우승: ${state.runnerUp.dot} ${state.runnerUp.name} · 승자조 결승 승자와 패자조 결승 승자의 마지막 경기</div>` : "");
+      + (state.runnerUp ? `<div style="font-size:12px;color:var(--text-muted);font-weight:600;">준우승: ${state.runnerUp.dot} ${state.runnerUp.name} · 4경기 승자와 5경기 승자가 겨루는 마지막 경기</div>` : "")
+      + (state.third ? `<div style="font-size:12px;color:var(--text-muted);font-weight:600;">🥉 3위: ${state.third.dot} ${state.third.name}</div>` : "");
     finalsBox.appendChild(winDiv);
   }
 }
@@ -2717,7 +2752,7 @@ function renderRecord() {
       if (seedCardTitle) seedCardTitle.textContent = "1. 현장 1·2·3·4팀 배정";
       if (seedCardHint) seedCardHint.textContent = "1~4팀 자리에 백·흑·홍·녹 배정 (중복 선택 시 자동 교환)";
       if (prelimCardTitle) prelimCardTitle.textContent = "2. 리그전 (풀리그 6경기)";
-      if (finalsCardTitle) finalsCardTitle.textContent = "3. 더블 엘리미네이션 (최대 5경기)";
+      if (finalsCardTitle) finalsCardTitle.textContent = "3. 더블 엘리미네이션 (6경기)";
       const seeds4 = getSeeds4(rec);
       ["1", "2", "3", "4"].forEach(seed => {
         mkSeedBox(`${seed}팀`, seeds4[seed], [0, 1, 2, 3], (newIdx) => {
@@ -2880,7 +2915,7 @@ function renderRecord() {
     </tbody>
   `;
 
-  // Finals (3팀일 때만 표시, 2팀일 땐 숨김 / 4팀은 더블 엘리미네이션 5경기)
+  // Finals (3팀일 때만 표시, 2팀일 땐 숨김 / 4팀은 더블 엘리미네이션 6경기)
   const finalsBox = document.getElementById("finalsBox");
   const finalsCard = finalsBox.closest(".rec-card");
   finalsBox.innerHTML = "";
@@ -3112,6 +3147,7 @@ function renderRecord() {
                   const curS = mVal[side] === "" ? 0 : Number(mVal[side]);
                   mVal[side] = String(Math.max(0, curS + ptsDelta));
                   rec.finals.de[activeOpt.deKey] = mVal;
+                  rec.finals.de.mv = DE_SCHEMA;
                 }
               }
             }
@@ -4236,7 +4272,7 @@ function buildArticleData() {
       gameLogs.push({ label: `${rt.round}R`, score: `${t1.name} ${rt.sum1} : ${rt.sum2} ${t2.name}`, top: topTxt });
     });
   } else if (tc === 4) {
-    /* 4팀 — 리그 6경기 + 더블 엘리미네이션 최대 5경기 (v75) */
+    /* 4팀 — 리그 6경기 + 더블 엘리미네이션 6경기 (v76) */
     const pairs4 = getSchedulePairs(rec.rounds || 6, 4);
     pairs4.forEach(p => {
       const v = rec.matches[p.key];
@@ -4247,15 +4283,14 @@ function buildArticleData() {
       gameLogs.push({ label: p.label, score: `${t1.name} ${v[0] || 0} : ${v[1] || 0} ${t2.name}`, top: topTxt });
     });
     const deState = getDeState(rec, standings);
-    const stageName = { de_m1: "토너 1경기", de_m2: "토너 2경기", de_m3: "승자조 결승", de_m4: "패자조 결승", de_m5: "최종 결승" };
     deState.matches.forEach(m => {
       if (!m.a || !m.b || !deScoreDecided(m.v)) return;
-      const stage = stageName[m.key] || m.label;
-      tournament.push({ stage, a: m.a, b: m.b, s1: String(m.v[0]), s2: String(m.v[1]), winner: m.w });
+      const stage = `${m.label} ${m.stage}`;
+      tournament.push({ stage, final: !!m.final, a: m.a, b: m.b, s1: String(m.v[0]), s2: String(m.v[1]), winner: m.w });
       gameLogs.push({ label: stage, score: `${m.a.name} ${m.v[0]} : ${m.v[1]} ${m.b.name}`, top: getMatchTopScorerText(rec, [m.key], byId) });
     });
     if (deState.champion) {
-      const gm = deState.m5;
+      const gm = deState.m6;
       finalWinner = deState.champion;
       champText = `${finalWinner.dot} ${finalWinner.name}`;
       champRow = finalWinner;
@@ -4289,7 +4324,7 @@ function buildArticleData() {
     if (sfWinner && hasScore(f)) {
       const va = Number(f[0]), vb = Number(f[1]);
       finalWinner = va > vb ? standings[0] : (vb > va ? sfWinner : null);
-      tournament.push({ stage: "결승", a: standings[0], b: sfWinner, s1: String(f[0]), s2: String(f[1]), winner: finalWinner });
+      tournament.push({ stage: "결승", final: true, a: standings[0], b: sfWinner, s1: String(f[0]), s2: String(f[1]), winner: finalWinner });
       if (finalWinner) {
         champText = `${finalWinner.dot} ${finalWinner.name}`;
         champRow = finalWinner;
@@ -4401,7 +4436,7 @@ function buildMatchComment(data) {
       add(`승수는 ${a.w}승으로 같았지만 득실 ${sign}${diff}에서 앞선 ${a.dot}${a.name}${iGa(a.name)} 오늘의 우승팀이었다`);
     }
   } else if (tc === 4) {
-    /* 4팀 더블 엘리미네이션 — 예선 순위와 최종 결승 결과로 한 줄을 만든다 (v75) */
+    /* 4팀 더블 엘리미네이션 — 예선 순위와 최종 결승(6경기) 결과로 한 줄을 만든다 (v76) */
     const first = standings[0];
     if (champRank === 1) {
       if (hasFinal && margin <= 3) {
@@ -4427,8 +4462,8 @@ function buildMatchComment(data) {
       }
     } else if (champRank === 4) {
       add(pick([
-        `리그 최하위(${champ.w}승 ${champ.l}패) ${champ.dot}${champ.name}의 반란 — 1경기 패자조로 내려간 뒤 결승까지 올라 우승했다`,
-        `꼴찌로 리그를 마친 ${champ.dot}${champ.name}${iGa(champ.name)} 패자조에서 두 번 이기고 정상에 섰다 — 4팀 더블 엘리미네이션이 만든 드라마였다`
+        `리그 최하위(${champ.w}승 ${champ.l}패) ${champ.dot}${champ.name}의 반란 — 1경기 패자조로 내려간 뒤 세 경기를 이기고 정상에 섰다`,
+        `꼴찌로 리그를 마친 ${champ.dot}${champ.name}${iGa(champ.name)} 패자조에서 세 번 이기고 우승했다 — 4팀 더블 엘리미네이션이 만든 드라마였다`
       ]));
     } else {
       add(pick([
@@ -4585,7 +4620,7 @@ async function buildReportText(opts) {
     lines.push(tc === 4 ? "[더블 엘리미네이션 결과]" : "[대항전 결과]");
     tournament.forEach(t => {
       const score = `${t.a.dot} ${t.a.name} ${t.s1} : ${t.s2} ${t.b.dot} ${t.b.name}`;
-      const tail = (t.stage === "결승" || t.stage === "최종 결승") && t.winner ? ` (${t.winner.dot} ${t.winner.name} 우승)` : "";
+      const tail = t.final && t.winner ? ` (${t.winner.dot} ${t.winner.name} 우승)` : "";
       lines.push(`- ${t.stage}: ${score}${tail}`);
     });
   }
@@ -5074,7 +5109,7 @@ async function buildReportSheet(opts) {
     ctx.fillRect(48, y, W - 96, 3);
     y += 36;
     tournament.forEach(t => {
-      ctx.fillStyle = (t.stage === "결승" || t.stage === "최종 결승") ? "#1c1917" : "#6b635a";
+      ctx.fillStyle = t.final ? "#1c1917" : "#6b635a";
       ctx.font = "bold 22px Pretendard, sans-serif";
       ctx.fillText(t.stage, 56, y);
       ctx.fillStyle = "#1c1917";
