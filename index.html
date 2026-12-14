@@ -514,6 +514,16 @@
     font-weight: 700;
     text-align: right;
   }
+  /* 선수 개인 기록 — 좌우 2단은 화면이 넓을 때만 (360~414px 깨짐 방지) */
+  .player-stat-board {
+    display: grid;
+    gap: 8px;
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 560px) {
+    .player-stat-board.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   .standings-table {
     width: 100%;
     border-collapse: collapse;
@@ -2982,7 +2992,7 @@ function renderRecord() {
       : `<div style="font-size:13px;color:var(--text-muted);padding:10px 0;">출석 체크 후 팀 편성을 먼저 해 주세요.</div>`;
   } else {
     const board = document.createElement("div");
-    board.style.cssText = `display:grid;grid-template-columns:${visibleTeamIndices.length >= 2 ? "1fr 1fr" : "1fr"};gap:8px;align-items:start;`;
+    board.className = "player-stat-board" + (visibleTeamIndices.length >= 2 ? " two" : "");
 
     visibleTeamIndices.forEach((tIdx, colPos) => {
       const meta = TEAM_META[tIdx] || TEAM_META[0];
