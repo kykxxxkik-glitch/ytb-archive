@@ -2724,7 +2724,10 @@ function renderRecord() {
 
   // Round toggle — 4팀은 풀리그 6경기 고정이라 라운드 토글을 숨긴다
   const roundToggleEl = document.getElementById("roundToggle");
-  if (roundToggleEl) roundToggleEl.style.display = tc === 4 ? "none" : "";
+  if (roundToggleEl) {
+    if (tc === 4) roundToggleEl.style.display = "none";
+    else if (isAdmin()) roundToggleEl.style.display = "";
+  }
   const roundBtns = document.querySelectorAll("#roundToggle .tc-btn");
   const roundOpts = tc === 2 ? [2, 3] : [3, 4];
   roundBtns.forEach((b, idx) => {
