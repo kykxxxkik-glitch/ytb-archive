@@ -11,9 +11,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="YTB 아카이브">
-<link rel="apple-touch-icon" href="icon-192.png?v=76">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=76">
-<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=76">
+<link rel="apple-touch-icon" href="icon-192.png?v=77">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=77">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=77">
 <style>
   :root {
     --bg: #f6f3ee;
@@ -915,7 +915,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v76</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v77</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -965,7 +965,7 @@
           <img src="ytb-logo.jpg" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
         </a>
         <div style="min-width:0;">
-          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v76</span></h1>
+          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v77</span></h1>
           <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
         </div>
       </div>
@@ -4708,11 +4708,13 @@ function teamFromPostText(txt, teams) {
 }
 
 /*
-  게시판 우승 사진 찾기 (v71)
+  게시판 우승 사진 찾기 (v71, v77)
   article.champion 기준으로
     - 단일/통합 우승 → 사진 섹션 1개(final)
     - 라운드 우승 ≠ 대항전 우승 → 라운드 사진 · 대항전 사진 2개
   글 분류: 팀명(별칭) 우선 → 라운드/대항전 힌트 → 팀명 없는 '우승팀' 글은 한 곳에만.
+  v77: 날짜는 261219·20261219·1219 같은 구분자 없는 표기도 인식하고,
+       같은 날짜의 나머지 사진 글은 한쪽 우승 사진 대체 → 하단 '추가 사진'으로 쓴다.
 */
 async function findWeeklyBoardPhotos(dateStr, article) {
   const wkNum = getISOWeekNumber(dateStr);
@@ -4749,9 +4751,14 @@ async function findWeeklyBoardPhotos(dateStr, article) {
       .slice()
       .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
     const wkRe = new RegExp(`(?:^|[^a-zA-Z0-9])w\\s*${wkNum}(?:[^0-9]|$)`, "i");
-    const dateRe = new RegExp(`(?:^|[^0-9])(?:${y}[-./])?${mPat}\\s*[/.월-]\\s*${dPat}(?:\\s*일)?(?:[^0-9]|$)`);
+    const yy = String(y).slice(-2);
+    const mm = String(m).padStart(2, "0");
+    const dd = String(d).padStart(2, "0");
+    const dateRe = new RegExp(`(?:^|[^0-9])(?:(?:${y}|${yy})[-./])?${mPat}\\s*[/.월-]\\s*${dPat}(?:\\s*일)?(?:[^0-9]|$)`);
+    // v77: 구분자 없는 날짜 표기 — YYYYMMDD(20261219) · YYMMDD(261219) · MMDD(1219)
+    const compactRe = new RegExp(`(?:^|[^0-9])(?:${y}${mm}${dd}|${yy}${mm}${dd}|${mm}${dd})(?:[^0-9]|$)`);
     const hasImgs = p => Array.isArray(p.images) && p.images.length > 0;
-    const onWeek = txt => wkRe.test(txt) || dateRe.test(txt);
+    const onWeek = txt => wkRe.test(txt) || dateRe.test(txt) || compactRe.test(txt);
     const groupPost = posts.find(p => {
       const txt = String(p.content || "");
       return hasImgs(p) && /(?:전체|단체)/.test(txt) && !/우승/.test(txt) && onWeek(txt);
@@ -4805,18 +4812,43 @@ async function findWeeklyBoardPhotos(dateStr, article) {
       if (fallbackPost) finalPost = fallbackPost;
     }
 
+    // v77: 같은 날짜(onWeek)에 올라온 사진 글 전체
+    //   - split에서 한쪽 우승 사진이 비면 같은 날짜의 다른 사진 글로 채운다
+    //   - 우승 사진으로 쓰이지 않은 나머지 글의 사진은 하단 '추가 사진'(최대 4장)으로
+    const weekPhotoPosts = posts.filter(p => hasImgs(p) && onWeek(String(p.content || "")));
+    const samePost = (a, b) => !!(a && b && (a === b || (a.id != null && a.id === b.id)));
+    if (mode === "split") {
+      const substituteFor = usedPost => {
+        const pool = weekPhotoPosts.filter(p => !samePost(p, usedPost));
+        if (!pool.length) return null;
+        // '우승' 표기가 없는 같은 날짜 사진 글을 먼저 (다른 쪽 우승 글을 잘못 가져오지 않게)
+        return pool.find(p => !/우승/.test(String(p.content || ""))) || pool[0];
+      };
+      if (roundPost && !finalPost) finalPost = substituteFor(roundPost);
+      else if (!roundPost && finalPost) roundPost = substituteFor(finalPost);
+    }
+    const restPosts = weekPhotoPosts.filter(p => !samePost(p, roundPost) && !samePost(p, finalPost));
+    const hasGroupWord = p => /(?:전체|단체)/.test(String(p.content || ""));
+    const groupWordPosts = restPosts.filter(hasGroupWord);
+    const orderedGroupPosts = groupPost && !samePost(groupPost, roundPost) && !samePost(groupPost, finalPost)
+      ? [groupPost, ...groupWordPosts.filter(p => !samePost(p, groupPost))]
+      : groupWordPosts;
+    const extraPosts = [...orderedGroupPosts, ...restPosts.filter(p => !hasGroupWord(p))];
+    const extraImageUrls = extraPosts.flatMap(p => Array.isArray(p.images) ? p.images : []).slice(0, 4);
+
     out.round.post = roundPost;
     out.final.post = finalPost;
     out.round.fallback = roundPost === fallbackPost && !!fallbackPost;
     out.final.fallback = finalPost === fallbackPost && !!fallbackPost;
     out.champPost = finalPost;
     out.champFallback = out.final.fallback;
-    out.groupPost = groupPost;
+    out.groupPost = extraPosts[0] || null;
+    out.groupPosts = extraPosts;
 
     const [rImgs, fImgs, gImgs] = await Promise.all([
       roundPost ? loadBoardImages(roundPost.images) : Promise.resolve({ imgs: [], failed: 0 }),
       finalPost ? loadBoardImages(finalPost.images) : Promise.resolve({ imgs: [], failed: 0 }),
-      groupPost ? loadBoardImages(groupPost.images) : Promise.resolve({ imgs: [], failed: 0 })
+      extraImageUrls.length ? loadBoardImages(extraImageUrls) : Promise.resolve({ imgs: [], failed: 0 })
     ]);
     out.round.imgs = rImgs.imgs;
     out.final.imgs = fImgs.imgs;
@@ -4830,7 +4862,7 @@ async function findWeeklyBoardPhotos(dateStr, article) {
     out.final.failed = fImgs.failed;
     out.requested = (roundPost ? Math.min(4, roundPost.images.length) : 0)
       + (finalPost ? Math.min(4, finalPost.images.length) : 0)
-      + (groupPost ? Math.min(4, groupPost.images.length) : 0);
+      + extraImageUrls.length;
     out.loaded = rImgs.imgs.length + fImgs.imgs.length + gImgs.imgs.length;
     out.failed = rImgs.failed + fImgs.failed + gImgs.failed;
     if (out.requested > out.loaded) out.error = `사진 ${out.requested}장 중 ${out.loaded}장만 불러왔어요`;
@@ -4841,6 +4873,7 @@ async function findWeeklyBoardPhotos(dateStr, article) {
       round: out.round.imgs.length, final: out.final.imgs.length, group: out.groupImgs.length,
       roundPost: roundPost && String(roundPost.content || "").slice(0, 40),
       finalPost: finalPost && String(finalPost.content || "").slice(0, 40),
+      extraPosts: extraPosts.length,
       fallback: !!fallbackPost, error: out.error
     });
     return out;
@@ -5231,10 +5264,10 @@ async function buildReportSheet(opts) {
     y += commentBoxH;
   }
 
-  // Group Photo Section (always at the very bottom, above footer)
+  // 추가 사진 Section (always at the very bottom, above footer) — 같은 날짜 사진 글 중 우승 사진으로 쓰이지 않은 나머지 (v77)
   if (groupPhoto.layouts.length > 0) {
     y += 26;
-    y = drawPhotoSection(ctx, `W${wkNum} 전체 사진`, groupPhoto.layouts, groupPhoto.sectionH, y, W);
+    y = drawPhotoSection(ctx, `W${wkNum} 추가 사진`, groupPhoto.layouts, groupPhoto.sectionH, y, W);
   }
 
   // Footer
