@@ -14,6 +14,21 @@
 <link rel="apple-touch-icon" href="icon-192.png?v=78">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=78">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=78">
+<script>
+  /* 📲 PWA 설치 프롬프트 캡처 (v79) — beforeinstallprompt는 로드 직후 한 번만 오므로 head에서 먼저 잡아 둔다 */
+  window.__ytbInstallPrompt = null;
+  window.__ytbAppInstalled = false;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    window.__ytbInstallPrompt = e;
+    window.dispatchEvent(new Event('ytb-installprompt-ready'));
+  });
+  window.addEventListener('appinstalled', function () {
+    window.__ytbInstallPrompt = null;
+    window.__ytbAppInstalled = true;
+    window.dispatchEvent(new Event('ytb-appinstalled'));
+  });
+</script>
 <style>
   :root {
     --bg: #f6f3ee;
@@ -772,6 +787,76 @@
     padding: 4px 9px; font-size: 11.5px; font-weight: 600; cursor: pointer;
   }
   .hdr-btn:hover { background: rgba(255,255,255,0.26); }
+  /* 📲 홈 화면 앱 설치 버튼 (v79) — 좌상단 로고 바로 아래 */
+  .header-left-col { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
+  .header-brand-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .pwa-install-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.42);
+    border-radius: 999px;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 11px; font-weight: 700; line-height: 1.25;
+    padding: 3px 9px;
+    cursor: pointer; white-space: nowrap;
+    letter-spacing: -0.1px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.14);
+    flex-shrink: 0;
+  }
+  .pwa-install-btn:hover { background: rgba(255,255,255,0.28); }
+  .pwa-install-btn:active { transform: translateY(1px); }
+  .pwa-install-btn[hidden] { display: none; }
+  @media (display-mode: standalone) {
+    .pwa-install-btn { display: none !important; }
+  }
+  .install-modal {
+    position: fixed; inset: 0; z-index: 9998;
+    background: rgba(0,0,0,0.5);
+    display: none; align-items: center; justify-content: center; padding: 20px;
+  }
+  .install-modal.open { display: flex; }
+  .install-card {
+    position: relative;
+    width: 100%; max-width: 340px;
+    background: var(--surface); color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 22px 20px 18px;
+    box-shadow: 0 18px 44px rgba(15, 23, 42, 0.28);
+  }
+  .install-close {
+    position: absolute; top: 10px; right: 12px;
+    width: 30px; height: 30px; border-radius: 50%;
+    border: none; background: var(--surface-2); color: var(--text-muted);
+    font-size: 14px; line-height: 1; cursor: pointer;
+  }
+  .install-icon { font-size: 30px; line-height: 1; text-align: center; margin-bottom: 6px; }
+  .install-title { font-family: 'Do Hyeon', 'Pretendard', sans-serif; font-size: 20px; margin: 0 0 12px; text-align: center; }
+  .install-body { font-size: 13.5px; line-height: 1.5; color: var(--text); }
+  .install-lead { margin: 0 0 10px; text-align: center; color: var(--text-muted); font-size: 13px; }
+  .install-steps { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 10px; }
+  .install-step { display: flex; align-items: flex-start; gap: 9px; background: var(--surface-2); border-radius: 12px; padding: 9px 11px; }
+  .install-num {
+    flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--accent); color: #fff; font-size: 11.5px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center; margin-top: 1px;
+  }
+  .install-hint { margin: 8px 0 0; font-size: 12px; color: var(--text-muted); text-align: center; line-height: 1.45; }
+  .install-share { display: inline-block; font-size: 13px; font-weight: 700; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 0 5px; }
+  .install-actions { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; }
+  .install-actions:empty { display: none; }
+  .install-action {
+    display: block; text-align: center; text-decoration: none;
+    padding: 10px 12px; border-radius: 11px; font-size: 13.5px; font-weight: 700;
+  }
+  .install-action-primary { background: var(--accent); color: #fff; }
+  .install-action-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .install-ok {
+    width: 100%; margin-top: 14px; padding: 11px 12px;
+    border: none; border-radius: 11px; background: var(--court); color: #fff;
+    font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
   .pin-modal {
     position: fixed; inset: 0; z-index: 9998;
     background: rgba(0,0,0,0.45);
@@ -915,7 +1000,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg?v=78" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v78</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v79</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -951,6 +1036,17 @@
   </div>
 </div>
 
+<div class="install-modal" id="installModal" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+  <div class="install-card">
+    <button class="install-close" id="installModalClose" type="button" aria-label="닫기">✕</button>
+    <div class="install-icon" aria-hidden="true">📲</div>
+    <h3 class="install-title" id="installModalTitle">홈 화면에 앱 설치</h3>
+    <div class="install-body" id="installModalBody"></div>
+    <div class="install-actions" id="installModalActions"></div>
+    <button class="install-ok" id="installModalOk" type="button">확인</button>
+  </div>
+</div>
+
 <div class="app-shell" id="appShell" style="display:none;">
   <header class="court-header">
     <svg class="court-svg" viewBox="0 0 180 130" fill="none">
@@ -960,14 +1056,17 @@
       <path d="M174 25 H142 A40 40 0 0 0 142 105 H174" stroke="white" stroke-width="2.5"/>
     </svg>
     <div class="header-top">
-      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-        <a href="https://youtube.com/@wjpp_ytb" target="_blank" rel="noopener noreferrer" title="YTB 유튜브 채널 열기" style="display:inline-flex;flex-shrink:0;cursor:pointer;text-decoration:none;">
-          <img src="ytb-logo.jpg?v=78" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
-        </a>
-        <div style="min-width:0;">
-          <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v78</span></h1>
-          <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
+      <div class="header-left-col">
+        <div class="header-brand-row">
+          <a href="https://youtube.com/@wjpp_ytb" target="_blank" rel="noopener noreferrer" title="YTB 유튜브 채널 열기" style="display:inline-flex;flex-shrink:0;cursor:pointer;text-decoration:none;">
+            <img src="ytb-logo.jpg?v=78" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
+          </a>
+          <div style="min-width:0;">
+            <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v79</span></h1>
+            <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
+          </div>
         </div>
+        <button class="pwa-install-btn" id="btnPwaInstall" type="button" title="홈 화면에 앱으로 설치" aria-haspopup="dialog">📲 앱 설치</button>
       </div>
       <div class="count-pill" id="hdrWeekendPill" title="이번 주 경기일(토·일·공휴일) 참석자 수">
         <div class="wk-title" id="hdrWeekNum">W-</div>
@@ -6482,6 +6581,115 @@ function boardLightbox(url, open) {
   } catch (e) {}
 })();
 
+</script>
+<script>
+/* 📲 PWA 앱 설치 버튼 (v79) — 홈 화면 좌상단 로고 아래 전용 */
+(function initPwaInstall() {
+  var btn = document.getElementById("btnPwaInstall");
+  var modal = document.getElementById("installModal");
+  var bodyEl = document.getElementById("installModalBody");
+  var actionsEl = document.getElementById("installModalActions");
+  if (!btn || !modal || !bodyEl || !actionsEl) return;
+
+  var ua = navigator.userAgent || "";
+  var isKakao = /KAKAOTALK/i.test(ua);
+  var isAndroid = /Android/i.test(ua);
+  var isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var isIOSSafari = isIOS && /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|Whale|NAVER|DaumApps/i.test(ua);
+
+  function isStandalone() {
+    return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  }
+  function syncVisibility() {
+    btn.hidden = isStandalone() || window.__ytbAppInstalled === true;
+  }
+  function closeModal() { modal.classList.remove("open"); }
+  function openModal(html, actionsHtml) {
+    bodyEl.innerHTML = html;
+    actionsEl.innerHTML = actionsHtml || "";
+    modal.classList.add("open");
+  }
+  function steps(arr) {
+    var html = '<div class="install-steps">';
+    for (var i = 0; i < arr.length; i++) {
+      html += '<div class="install-step"><span class="install-num">' + (i + 1) + '</span><div>' + arr[i] + '</div></div>';
+    }
+    return html + '</div>';
+  }
+
+  function showGuide() {
+    if (isKakao) {
+      if (isAndroid) {
+        openModal(
+          '<div class="install-lead">카카오톡 안에서는 앱 설치가 안 돼요.<br>외부 브라우저로 열어서 설치해 주세요.</div>',
+          '<a class="install-action install-action-primary" href="intent://ytb-archive.vercel.app/#Intent;scheme=https;package=com.android.chrome;end">🌐 크롬으로 열기</a>' +
+          '<a class="install-action install-action-secondary" href="kakaotalk://web/openExternal?url=https%3A%2F%2Fytb-archive.vercel.app%2F">기본 브라우저로 열기</a>'
+        );
+      } else {
+        openModal(
+          '<div class="install-lead">카카오톡 안에서는 앱 설치가 안 돼요.</div>' +
+          steps(['우측 하단 <b>메뉴(⋯)</b>를 누르세요', '<b>Safari로 열기</b>를 선택하세요']) +
+          '<div class="install-hint">Safari가 열리면 다시 <b>📲 앱 설치</b> 버튼을 눌러 주세요.</div>'
+        );
+      }
+      return;
+    }
+    if (isIOS) {
+      openModal(
+        (isIOSSafari ? '' : '<div class="install-lead">아이폰은 <b>Safari</b>에서 설치할 수 있어요.</div>') +
+        steps(['하단 <b>공유 버튼</b>(<span class="install-share">□↑</span>)을 누르세요', '<b>홈 화면에 추가</b>를 선택하세요']) +
+        '<div class="install-hint">홈 화면에 추가한 YTB 아이콘으로 앱처럼 열 수 있어요.</div>'
+      );
+      return;
+    }
+    if (isAndroid) {
+      openModal(
+        steps(['오른쪽 위 <b>메뉴(⋮)</b> 누르기', '<b>앱 설치</b> 또는 <b>홈 화면에 추가</b> 선택']) +
+        '<div class="install-hint">설치 팝업이 뜨지 않으면 Chrome 최신 버전에서 다시 시도해 주세요.</div>'
+      );
+      return;
+    }
+    openModal(
+      steps(['주소창 오른쪽의 <b>설치 아이콘</b> 클릭', '브라우저 메뉴에서 <b>앱 설치</b> 선택']) +
+      '<div class="install-hint">Chrome은 "앱 설치", Edge는 "앱으로 설치" 메뉴예요.</div>'
+    );
+  }
+
+  btn.addEventListener("click", async function () {
+    var promptEvent = window.__ytbInstallPrompt;
+    if (promptEvent) {
+      try {
+        promptEvent.prompt();
+        var choice = await promptEvent.userChoice;
+        if (choice && choice.outcome === "accepted") { btn.hidden = true; }
+      } catch (e) {}
+      window.__ytbInstallPrompt = null; // 프롬프트 이벤트는 한 번만 사용할 수 있다
+      return;
+    }
+    showGuide();
+  });
+
+  window.addEventListener("ytb-installprompt-ready", syncVisibility);
+  window.addEventListener("ytb-appinstalled", function () {
+    syncVisibility();
+    closeModal();
+    if (typeof showToast === "function") showToast("홈 화면에 앱이 설치됐어요");
+  });
+  try {
+    var mq = window.matchMedia("(display-mode: standalone)");
+    if (mq && mq.addEventListener) mq.addEventListener("change", syncVisibility);
+  } catch (e) {}
+  syncVisibility();
+
+  var closeBtn = document.getElementById("installModalClose");
+  var okBtn = document.getElementById("installModalOk");
+  if (closeBtn) closeBtn.addEventListener("click", closeModal);
+  if (okBtn) okBtn.addEventListener("click", closeModal);
+  modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && modal.classList.contains("open")) closeModal();
+  });
+})();
 </script>
 <script>
   if ('serviceWorker' in navigator) {
