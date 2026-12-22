@@ -1,5 +1,5 @@
-const CACHE = 'ytb-archive-v77';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png?v=77', './icon-512.png?v=77', './icon-192-maskable.png?v=77', './icon-512-maskable.png?v=77', './ytb-logo.jpg'];
+const CACHE = 'ytb-archive-v78';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png?v=78', './icon-512.png?v=78', './icon-192-maskable.png?v=78', './icon-512-maskable.png?v=78', './ytb-logo.jpg?v=78'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -27,8 +27,8 @@ self.addEventListener('push', e => {
   e.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-      icon: './icon-192.png?v=77',
-      badge: './icon-192.png?v=77',
+      icon: './icon-192.png?v=78',
+      badge: './icon-192.png?v=78',
       data: { url: data.url || '/' }
     })
   );
