@@ -1000,7 +1000,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg?v=78" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v79</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v80</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -1062,7 +1062,7 @@
             <img src="ytb-logo.jpg?v=78" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
           </a>
           <div style="min-width:0;">
-            <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v79</span></h1>
+            <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v80</span></h1>
             <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
           </div>
         </div>
@@ -2157,7 +2157,12 @@ function renderHeaderAndSummary() {
     document.getElementById("attendDateDay").textContent = dayLabel;
     const savedRec = loadRecord(currentRecDate);
     const stEl = document.getElementById("attendDateStatus");
-    if (savedRec && savedRec.attIds && savedRec.attIds.length > 0) {
+    const savedCnt = savedRec && Array.isArray(savedRec.attIds) ? savedRec.attIds.length : 0;
+    if (savedRec && savedRec.teamsLocked) {
+      /* v80: 팀 확정일 때 날짜 옆 배지에 잠금 상태 표시 */
+      stEl.style.display = "inline-block";
+      stEl.textContent = isAdmin() ? `🔒 팀 확정 · ${savedCnt}명` : `🔒 팀 확정·마감 · ${savedCnt}명`;
+    } else if (savedRec && savedRec.attIds && savedRec.attIds.length > 0) {
       stEl.style.display = "inline-block";
       stEl.textContent = `저장됨 · ${savedRec.attIds.length}명`;
     } else {
@@ -5459,8 +5464,29 @@ function applyRoleUI() {
     const dLabel = isNaN(dObj.getTime()) ? currentRecDate : `${currentRecDate} (${dayNames[dObj.getDay()]})`;
     document.getElementById("myAttTitle").textContent = `${dLabel} · ${me.name}님: ${me.att ? "참석 ✅" : "미정/불참"}`;
     const btn = document.getElementById("btnToggleMyAtt");
-    btn.textContent = me.att ? "불참으로 변경" : "출석 체크하기";
-    btn.className = "btn btn-sm " + (me.att ? "" : "btn-primary");
+    const mySub = document.getElementById("myAttSub");
+    const myRec = loadRecord(currentRecDate);
+    const isTeamsLocked = !!(myRec && myRec.teamsLocked);
+    if (isTeamsLocked) {
+      /* v80: 팀 확정된 날짜는 일반 회원의 출석·불참 변경을 잠근다 (운영진은 계속 수정 가능) */
+      btn.textContent = "🔒 출석 마감";
+      btn.className = "btn btn-sm";
+      btn.disabled = true;
+      btn.style.opacity = "0.55";
+      btn.style.cursor = "not-allowed";
+      btn.style.whiteSpace = "nowrap";
+      btn.style.flexShrink = "0";
+      if (mySub) mySub.textContent = "팀 편성이 확정되어 출석·불참 변경이 마감되었어요. 변동이 있으면 운영진에게 말씀해 주세요.";
+    } else {
+      btn.textContent = me.att ? "불참으로 변경" : "출석 체크하기";
+      btn.className = "btn btn-sm " + (me.att ? "" : "btn-primary");
+      btn.disabled = false;
+      btn.style.opacity = "";
+      btn.style.cursor = "";
+      btn.style.whiteSpace = "";
+      btn.style.flexShrink = "";
+      if (mySub) mySub.textContent = "직접 참석 여부를 체크할 수 있어요";
+    }
   } else {
     myCard.style.display = "none";
   }
@@ -5483,6 +5509,12 @@ renderAll = function() {
 document.getElementById("btnToggleMyAtt").addEventListener("click", async () => {
   const me = getAllMembers().find(m => m.id === currentUser?.id);
   if (!me) return;
+  /* v80: 팀 확정된 날짜는 일반 회원의 출석·불참 변경을 이중 차단 (서버 RPC도 동일 검사) */
+  const rec0 = loadRecord(currentRecDate);
+  if (!isAdmin() && rec0 && rec0.teamsLocked) {
+    showToast("🔒 팀 편성이 확정되어 출석·불참을 변경할 수 없어요.");
+    return;
+  }
   const nextAtt = !me.att;
   const res = await sbRpc("ytb_toggle_my_att_date", { p_id: currentUser.id, p_pin: currentUser.pin, p_date: currentRecDate, p_att: nextAtt });
   if (res.ok) {
