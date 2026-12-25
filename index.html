@@ -1000,7 +1000,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg?v=78" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v80</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v81</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -1062,7 +1062,7 @@
             <img src="ytb-logo.jpg?v=78" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
           </a>
           <div style="min-width:0;">
-            <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v80</span></h1>
+            <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v81</span></h1>
             <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
           </div>
         </div>
@@ -3090,7 +3090,7 @@ function renderRecord() {
     const t2Idx = getPairTeamIdx(rec, p, 2);
     const t1 = TEAM_META[t1Idx] || TEAM_META[0];
     const t2 = TEAM_META[t2Idx] || TEAM_META[1];
-    matchOptions.push({ key: p.key, label: `${p.label} (${t1.name} vs ${t2.name})`, t1Idx, t2Idx, kind: "prelim" });
+    matchOptions.push({ key: p.key, label: `${p.label} (${t1.name} vs ${t2.name})`, t1Idx, t2Idx, kind: "prelim", round: p.round });
   });
   if (tc === 4) {
     const deState = getDeState(rec, standings);
@@ -3127,8 +3127,10 @@ function renderRecord() {
   const byId = Object.fromEntries(all.map(m => [m.id, m]));
   const statFilter = document.getElementById("statTeamFilter");
   statFilter.innerHTML = "";
-  const teamsArr = (savedTeams && savedTeams.teams) ? savedTeams.teams : [all.filter(m => m.att).map(m => m.id)];
   const activeOpt = matchOptions.find(o => o.key === activeMatchKey);
+  /* v81: 2팀 다중 라운드는 라운드별 명단(teamsResult.games[round-1])을 쓴다 */
+  const roundGames = (tc === 2 && activeOpt && activeOpt.kind === "prelim" && activeOpt.round >= 1 && savedTeams && Array.isArray(savedTeams.games)) ? savedTeams.games[activeOpt.round - 1] : null;
+  const teamsArr = (Array.isArray(roundGames) && roundGames.length > 0) ? roundGames : ((savedTeams && savedTeams.teams) ? savedTeams.teams : [all.filter(m => m.att).map(m => m.id)]);
   let visibleTeamIndices = teamsArr.map((_, i) => i);
   if (activeOpt && activeOpt.key !== "none") {
     visibleTeamIndices = [activeOpt.t1Idx, activeOpt.t2Idx].filter(idx => idx !== null && idx !== undefined && idx >= 0 && idx < teamsArr.length);
