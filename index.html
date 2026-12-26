@@ -1000,7 +1000,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg?v=78" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v81</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v82</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -1062,7 +1062,7 @@
             <img src="ytb-logo.jpg?v=78" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
           </a>
           <div style="min-width:0;">
-            <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v81</span></h1>
+            <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v82</span></h1>
             <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
           </div>
         </div>
@@ -3401,16 +3401,45 @@ function filterDatesByPeriod(dates, period) {
 }
 
 function getTeamWinLossForDate(rec) {
-  const teams = rec.teamsSnapshot || (loadTeamsResult() && loadTeamsResult().teams) || [];
+  /* v82: 이 날짜 기록(rec)의 팀 정보만 쓴다 — 다른 날짜(currentRecDate)의 loadTeamsResult()로 폴백하지 않는다 */
+  const tr = (rec && rec.teamsResult) || null;
+  const snapshot = (rec && Array.isArray(rec.teamsSnapshot) && rec.teamsSnapshot.length >= 2) ? rec.teamsSnapshot : null;
+  const trTeams = (tr && Array.isArray(tr.teams) && tr.teams.length >= 2) ? tr.teams : null;
+  const games = (tr && Array.isArray(tr.games)) ? tr.games : null;
+  const firstGame = (games && Array.isArray(games[0]) && games[0].length >= 2) ? games[0] : null;
+  const teams = snapshot || trTeams || firstGame || [];
   const tc = teams.length || 3;
   const wl = Array.from({ length: tc }, () => ({ w: 0, l: 0, pm: 0 }));
+  const playerWL = {};
+  const emptyWL = () => ({ w: 0, l: 0, pm: 0 });
+  const addPlayerWL = (id, r) => {
+    if (!id || !r) return;
+    const cur = playerWL[id] || (playerWL[id] = emptyWL());
+    cur.w += r.w; cur.l += r.l; cur.pm += r.pm;
+  };
+  const assignRoster = (roster, resByTeam) => {
+    if (!Array.isArray(roster)) return;
+    roster.forEach((ids, tIdx) => {
+      const r = resByTeam[tIdx];
+      if (!r || !Array.isArray(ids)) return;
+      ids.forEach(id => addPlayerWL(id, r));
+    });
+  };
   if (tc === 2) {
+    /* v82: 2팀 다중 라운드는 라운드별 명단(teamsResult.games[round-1], 0=백·1=흑)으로 승·패·+/−를 나눈다 */
     getTwoTeamRoundTotals(rec).forEach(rt => {
       if (!rt.hasAny) return;
+      const roundResult = [emptyWL(), emptyWL()];
+      roundResult[rt.t1].pm += (rt.sum1 - rt.sum2);
+      roundResult[rt.t2].pm += (rt.sum2 - rt.sum1);
+      if (rt.sum1 > rt.sum2) { roundResult[rt.t1].w++; roundResult[rt.t2].l++; }
+      else if (rt.sum2 > rt.sum1) { roundResult[rt.t2].w++; roundResult[rt.t1].l++; }
       wl[rt.t1].pm += (rt.sum1 - rt.sum2);
       wl[rt.t2].pm += (rt.sum2 - rt.sum1);
       if (rt.sum1 > rt.sum2) { wl[rt.t1].w++; wl[rt.t2].l++; }
       else if (rt.sum2 > rt.sum1) { wl[rt.t2].w++; wl[rt.t1].l++; }
+      const g = (games && Array.isArray(games[rt.round - 1]) && games[rt.round - 1].length >= 2) ? games[rt.round - 1] : null;
+      assignRoster(g || teams, roundResult);
     });
   } else {
     const pairs = getSchedulePairs(rec.rounds || 3, tc);
@@ -3426,8 +3455,9 @@ function getTeamWinLossForDate(rec) {
       wl[t2].pm += (b - a);
       if (a > b) { wl[t1].w++; wl[t2].l++; } else if (b > a) { wl[t2].w++; wl[t1].l++; }
     });
+    assignRoster(teams, wl);
   }
-  return { teams, wl };
+  return { teams, wl, playerWL };
 }
 
 function renderLeaders() {
@@ -3451,12 +3481,8 @@ function renderLeaders() {
 
   dates.forEach(d => {
     const rec = getRecord(d);
-    const { teams, wl } = getTeamWinLossForDate(rec);
-    const playerWL = {};
-    teams.forEach((arr, tIdx) => {
-      const r = wl[tIdx] || { w: 0, l: 0, pm: 0 };
-      arr.forEach(id => { playerWL[id] = r; });
-    });
+    /* v82: 2팀 다중 라운드는 라운드별 명단 기준 선수별 승·패·+/− (playerWL)를 그대로 쓴다 */
+    const { playerWL } = getTeamWinLossForDate(rec);
 
     const dayAttSet = new Set(rec.attIds || []);
     Object.keys(rec.stats || {}).forEach(id => {
