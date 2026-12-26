@@ -56,7 +56,7 @@ module.exports = async function handler(req, res) {
 
   webpush.setVapidDetails('mailto:kykxxxkik@gmail.com', pubKey, privKey);
 
-  const { actorName, targetName, date, dateKey, action, endpoint, actorId, preview, targetMemberId } = reqBody;
+  const { actorName, targetName, date, dateKey, action, endpoint, actorId, preview, targetMemberId, timeRange, place } = reqBody;
   if (action === 'unsubscribe' && endpoint) {
     await fetch(`${SB_URL}/rest/v1/rpc/ytb_prune_push_sub`, {
       method: 'POST',
@@ -90,10 +90,14 @@ module.exports = async function handler(req, res) {
     // v64: 경기일 아침 6시 알림 → 그날 참석자에게만(테스트 시 targetMemberId 지정)
     title = 'YTB 🏀 ARCHIVE';
     body = '♡즐거운 농구하는 날♡';
+  } else if (action === 'schedule_confirm') {
+    // v83: 출석 체크 탭 날짜별 경기 시간·장소 확정 알림 → 확정한 운영진 본인 기기를 뺀 전체 회원
+    title = '📅 YTB 일정 확정';
+    body = `${date || dateKey || ''} ${timeRange || ''} · ${place || ''}`.trim();
   }
 
   const isDeadline = action === 'deadline_1h' || action === 'deadline_24h';
-  const isBroadcast = action === 'board_post' || isDeadline || action === 'game_day';
+  const isBroadcast = action === 'board_post' || isDeadline || action === 'game_day' || action === 'schedule_confirm';
 
   try {
     const rpcName = isBroadcast ? 'ytb_get_all_push_subs' : 'ytb_get_admin_push_subs';
@@ -137,6 +141,9 @@ module.exports = async function handler(req, res) {
       subs = allSubs.filter(s => s && s.member_id === targetMemberId);
     } else if (action === 'board_post' && actorId) {
       // 게시판 새 글: 작성자 본인 기기는 제외
+      subs = allSubs.filter(s => s && s.member_id !== actorId);
+    } else if (action === 'schedule_confirm' && actorId) {
+      // v83: 일정 확정: 확정한 운영진 본인 기기는 제외하고 나머지 멤버(및 다른 운영진)에게
       subs = allSubs.filter(s => s && s.member_id !== actorId);
     } else if (isDeadline && dateKey) {
       // 마감 알림: 해당 날짜 투표에서 이미 참석(attIds)한 회원은 제외

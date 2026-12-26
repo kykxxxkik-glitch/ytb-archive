@@ -717,6 +717,32 @@
   }
   details.past-details summary { font-weight: 700; font-size: 13.5px; cursor: pointer; color: var(--text-muted); }
 
+  /* v83: 출석 체크 탭 — 날짜별 경기 시간·장소 배지 & 운영진 설정 영역 */
+  .sched-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 11.5px; font-weight: 700; line-height: 1.3;
+    padding: 3px 8px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent);
+    border: 1px solid rgba(224, 90, 27, 0.3);
+    white-space: nowrap;
+  }
+  .sched-admin-box {
+    display: flex; flex-direction: column; gap: 6px;
+    flex-basis: 100%; width: 100%; min-width: 0;
+    margin-top: 2px; padding-top: 8px;
+    border-top: 1px dashed var(--border);
+  }
+  .sched-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .sched-field { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--text-muted); }
+  .sched-field .select-sm { padding: 5px 6px; font-size: 12.5px; }
+  .sched-preview {
+    font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 700;
+    padding: 3px 8px; border-radius: 8px; background: var(--surface-2); color: var(--accent);
+    white-space: nowrap;
+  }
+  .sched-lock-note { font-size: 11.5px; font-weight: 700; color: var(--danger); }
+  .sched-text-msg { font-size: 12px; color: var(--text-muted); margin-top: 6px; white-space: pre-wrap; line-height: 1.5; }
+
   /* Login & Auth UI */
   #loginOverlay {
     position: fixed; inset: 0; z-index: 9999;
@@ -1000,7 +1026,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg?v=78" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v82</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v83</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -1062,7 +1088,7 @@
             <img src="ytb-logo.jpg?v=78" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
           </a>
           <div style="min-width:0;">
-            <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v82</span></h1>
+            <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v83</span></h1>
             <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
           </div>
         </div>
@@ -1140,11 +1166,52 @@
           <span style="font-weight:700;font-size:13.5px;">📅 경기 날짜</span>
           <input type="date" id="attendDate" class="input-sm" style="width:auto;padding:6px 10px;">
           <span class="badge" id="attendDateDay">토</span>
+          <span class="sched-badge" id="attendDateSchedule" style="display:none;"></span>
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
           <span class="badge" id="attendDateStatus" style="display:none;"></span>
           <button class="btn btn-sm" id="btnAttendThisSat" style="padding:5px 9px;font-size:12px;">이번 주 토요일</button>
           <button class="btn btn-sm" id="btnAttendThisSun" style="padding:5px 9px;font-size:12px;">이번 주 일요일</button>
+        </div>
+        <div id="adminScheduleBox" class="sched-admin-box" style="display:none;">
+          <div class="sched-row">
+            <label class="sched-field">⏰ 시작
+              <select id="attendStartTime" class="select-sm"></select>
+            </label>
+            <label class="sched-field">진행
+              <select id="attendDuration" class="select-sm">
+                <option value="2">2시간</option>
+                <option value="3">3시간</option>
+              </select>
+            </label>
+            <span id="attendTimePreview" class="sched-preview">07:00~09:00</span>
+            <label class="sched-field">📍 장소
+              <select id="attendPlace" class="select-sm">
+                <option value="스포A">스포A</option>
+                <option value="스포B">스포B</option>
+                <option value="월드컵스포츠">월드컵스포츠</option>
+                <option value="죽미체육공원">죽미체육공원</option>
+                <option value="매탄공원">매탄공원</option>
+                <option value="기타(별도공지)">기타(별도공지)</option>
+              </select>
+            </label>
+            <button class="btn btn-sm btn-primary" id="btnConfirmSchedule" type="button">확정</button>
+            <button class="btn btn-sm btn-ghost-danger" id="btnClearSchedule" type="button" style="display:none;">초기화</button>
+            <span id="attendScheduleLockNote" class="sched-lock-note" style="display:none;">🔒 잠금된 날짜 — 수정 불가</span>
+          </div>
+          <details class="past-details" id="attendScheduleTextDetails" style="margin:2px 0 0;padding:8px 10px;">
+            <summary>📋 텍스트로 날짜별 시간·장소 자동 반영</summary>
+            <div style="margin-top:8px;">
+              <textarea id="attendScheduleText" rows="4" style="width:100%;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--text);font-family:inherit;font-size:13px;resize:vertical;" placeholder="한 줄에 한 날짜씩 붙여넣으세요&#10;12/27(일) 09:00~12:00 스포A&#10;1/2(토) 7~9시 스포B&#10;1월 3일 오전 9시~12시 월드컵스포츠&#10;2027-01-09 07:00 2시간 매탄공원"></textarea>
+              <div style="display:flex;gap:10px;margin-top:6px;flex-wrap:wrap;align-items:center;">
+                <button class="btn btn-primary btn-sm" id="btnParseScheduleText" type="button">자동 반영</button>
+                <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text-muted);cursor:pointer;">
+                  <input type="checkbox" id="attendScheduleNotify" style="width:auto;"> 반영하면서 확정 알림도 보내기
+                </label>
+              </div>
+              <div id="attendScheduleTextMsg" class="sched-text-msg"></div>
+            </div>
+          </details>
         </div>
       </div>
             <div id="myAttCard" class="my-att-card" style="display:none;">
@@ -2169,6 +2236,7 @@ function renderHeaderAndSummary() {
       stEl.style.display = "none";
     }
   }
+  syncAttendScheduleUI();
   document.getElementById("checkedNamesMini").textContent = `${n}명 선택됨`;
   document.getElementById("bottomCount").textContent = `출석 ${n}명`;
   document.getElementById("bottomDetail").textContent = n === 0
@@ -2261,6 +2329,466 @@ function updateVoteCountdown() {
 }
 
 setInterval(updateVoteCountdown, 1000);
+
+/* ============================================================
+   🗓 v83: 출석 체크 탭 — 날짜별 경기 시간·장소 지정 & 확정 알림
+   · rec.schedule = { startTime, duration, timeRange, place, confirmed, confirmedAt, confirmedBy }
+   · 매주 토요일은 저장값이 없으면 고정 기본 일정(07:00~09:00 · 월드컵스포츠)으로 표시
+   · 운영진은 텍스트 한 번에 날짜별 일정을 자동 파싱해 반영할 수 있다
+   ============================================================ */
+const SCHEDULE_PLACES = ["스포A", "스포B", "월드컵스포츠", "죽미체육공원", "매탄공원", "기타(별도공지)"];
+const SCHEDULE_SATURDAY_DEFAULT = { startTime: "07:00", duration: 2, timeRange: "07:00~09:00", place: "월드컵스포츠" };
+let _schedSelectsDate = "";
+let _applyingScheduleText = false;
+
+function isSaturdayISO(dateStr) {
+  const p = String(dateStr || "").split("-").map(Number);
+  if (p.length !== 3 || p.some(isNaN)) return false;
+  return new Date(p[0], p[1] - 1, p[2]).getDay() === 6;
+}
+
+function formatScheduleClock(totalMin) {
+  const h = Math.floor(totalMin / 60);
+  const m = ((totalMin % 60) + 60) % 60;
+  return String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0");
+}
+
+/* "HH:MM" + 진행(시간) → "HH:MM~HH:MM" (자정 넘김은 24:00·25:00처럼 이어 쓴다) */
+function formatScheduleTimeRange(startTime, duration) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(startTime || "").trim());
+  if (!m) return "";
+  const startMin = Number(m[1]) * 60 + Number(m[2]);
+  const durMin = Math.round(Number(duration) * 60);
+  if (Number(m[2]) > 59 || !(durMin > 0) || startMin >= 24 * 60) return "";
+  return formatScheduleClock(startMin) + "~" + formatScheduleClock(startMin + durMin);
+}
+
+function formatScheduleDateLabel(dateStr, withYear) {
+  const p = String(dateStr || "").split("-").map(Number);
+  if (p.length !== 3 || p.some(isNaN)) return String(dateStr || "");
+  const wd = KR_WEEKDAY_NAMES[new Date(p[0], p[1] - 1, p[2]).getDay()] || "";
+  if (withYear) return p[0] + "-" + String(p[1]).padStart(2, "0") + "-" + String(p[2]).padStart(2, "0") + "(" + wd + ")";
+  return p[1] + "/" + p[2] + "(" + wd + ")";
+}
+
+/* 이 날짜에 실제로 보여 줄 일정 — 저장된 rec.schedule(확정)이 우선, 없으면 토요일 고정 기본 일정 */
+function getEffectiveSchedule(dateStr, rec) {
+  const s = rec && rec.schedule;
+  if (s && s.confirmed) {
+    const timeRange = s.timeRange || formatScheduleTimeRange(s.startTime, s.duration);
+    return Object.assign({}, s, { timeRange: timeRange, fixed: false });
+  }
+  if (isSaturdayISO(dateStr)) {
+    return Object.assign({}, SCHEDULE_SATURDAY_DEFAULT, { confirmed: true, fixed: true });
+  }
+  return null;
+}
+
+function getScheduleFormDefaults(dateStr) {
+  if (isSaturdayISO(dateStr)) return { startTime: SCHEDULE_SATURDAY_DEFAULT.startTime, duration: SCHEDULE_SATURDAY_DEFAULT.duration, place: SCHEDULE_SATURDAY_DEFAULT.place };
+  return { startTime: "09:00", duration: 2, place: SCHEDULE_PLACES[0] };
+}
+
+function nearestScheduleDurationOption(d) {
+  const n = Number(d);
+  if (n === 2 || n === 3) return String(n);
+  return Math.abs(n - 2) <= Math.abs(n - 3) ? "2" : "3";
+}
+
+function buildAttendStartTimeOptions() {
+  const sel = document.getElementById("attendStartTime");
+  if (!sel) return;
+  if (sel.options.length === 0) {
+    for (let m = 6 * 60; m <= 22 * 60; m += 30) {
+      const t = formatScheduleClock(m);
+      const opt = document.createElement("option");
+      opt.value = t;
+      opt.textContent = t;
+      sel.appendChild(opt);
+    }
+  }
+}
+
+function updateAttendTimePreview() {
+  const startSel = document.getElementById("attendStartTime");
+  const durSel = document.getElementById("attendDuration");
+  const prev = document.getElementById("attendTimePreview");
+  if (!startSel || !durSel || !prev) return;
+  prev.textContent = formatScheduleTimeRange(startSel.value, Number(durSel.value)) || "--:--~--:--";
+}
+
+/* 날짜 옆 배지(모든 사용자) + 운영진 드롭다운·버튼 상태 동기화 */
+function syncAttendScheduleUI(opts) {
+  const force = !!(opts && opts.force);
+  const rec = loadRecord(currentRecDate);
+  const eff = getEffectiveSchedule(currentRecDate, rec);
+  const badge = document.getElementById("attendDateSchedule");
+  if (badge) {
+    if (eff) {
+      badge.textContent = "⏰ " + eff.timeRange + " · 📍 " + eff.place + (eff.fixed ? " · 고정" : "");
+      badge.style.display = "inline-flex";
+    } else {
+      badge.textContent = "";
+      badge.style.display = "none";
+    }
+  }
+  if (!isAdmin()) return;
+  const startSel = document.getElementById("attendStartTime");
+  const durSel = document.getElementById("attendDuration");
+  const placeSel = document.getElementById("attendPlace");
+  if (!startSel || !durSel || !placeSel) return;
+  const saved = rec && rec.schedule && rec.schedule.confirmed ? rec.schedule : null;
+  if (force || _schedSelectsDate !== currentRecDate) {
+    const def = saved || getScheduleFormDefaults(currentRecDate);
+    let st = String(def.startTime || "09:00");
+    const mm = /^(\d{1,2}):(\d{2})$/.exec(st);
+    if (mm) st = String(mm[1]).padStart(2, "0") + ":" + mm[2];
+    const hasOpt = Array.from(startSel.options).some(o => o.value === st);
+    startSel.value = hasOpt ? st : getScheduleFormDefaults(currentRecDate).startTime;
+    durSel.value = saved ? nearestScheduleDurationOption(saved.duration) : "2";
+    placeSel.value = SCHEDULE_PLACES.includes(def.place) ? def.place : SCHEDULE_PLACES[0];
+    _schedSelectsDate = currentRecDate;
+  }
+  updateAttendTimePreview();
+  const locked = !!(rec && rec.locked);
+  const btnConfirm = document.getElementById("btnConfirmSchedule");
+  const btnClear = document.getElementById("btnClearSchedule");
+  const lockNote = document.getElementById("attendScheduleLockNote");
+  if (btnConfirm) {
+    btnConfirm.textContent = saved ? "수정 확정" : "확정";
+    btnConfirm.disabled = locked;
+    btnConfirm.style.opacity = locked ? "0.5" : "";
+  }
+  if (btnClear) {
+    btnClear.style.display = saved ? "" : "none";
+    btnClear.disabled = locked;
+    btnClear.style.opacity = locked ? "0.5" : "";
+  }
+  if (lockNote) lockNote.style.display = locked ? "" : "none";
+}
+
+async function sendScheduleConfirmPush(dateKey, schedule, silent) {
+  const labelMsg = formatScheduleDateLabel(dateKey) + " " + schedule.timeRange + " · " + schedule.place;
+  try {
+    const res = await fetch("/api/notify-admins", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "schedule_confirm",
+        actorId: currentUser ? currentUser.id : "",
+        actorName: currentUser ? currentUser.name : "",
+        dateKey: dateKey,
+        date: formatScheduleDateLabel(dateKey),
+        timeRange: schedule.timeRange,
+        place: schedule.place
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (data && data.ok) {
+      if (!silent) showToast(labelMsg + " 확정 (알림 " + data.sent + "/" + data.total + "대)");
+      return { ok: true, sent: data.sent || 0, total: data.total || 0 };
+    }
+    if (!silent) showToast(labelMsg + " 확정 (알림 발송 실패)");
+    return { ok: false };
+  } catch (e) {
+    if (!silent) showToast(labelMsg + " 확정 (알림 발송 실패)");
+    return { ok: false };
+  }
+}
+
+function confirmAttendSchedule() {
+  if (!isAdmin()) { showToast("운영진만 설정할 수 있어요"); return; }
+  const dateKey = currentRecDate;
+  const rec = getRecord(dateKey);
+  if (rec.locked) { showToast("🔒 확정(잠금)된 날짜는 일정을 수정할 수 없어요"); return; }
+  const startTime = document.getElementById("attendStartTime").value;
+  const duration = Number(document.getElementById("attendDuration").value);
+  const place = document.getElementById("attendPlace").value;
+  const timeRange = formatScheduleTimeRange(startTime, duration);
+  if (!timeRange || !SCHEDULE_PLACES.includes(place)) { showToast("시간·장소를 다시 선택해 주세요"); return; }
+  rec.schedule = {
+    startTime: startTime,
+    duration: duration,
+    timeRange: timeRange,
+    place: place,
+    confirmed: true,
+    confirmedAt: new Date().toISOString(),
+    confirmedBy: currentUser && currentUser.name ? currentUser.name : "운영진"
+  };
+  saveRecord(dateKey, rec);
+  _schedSelectsDate = dateKey;
+  renderAll();
+  showToast(formatScheduleDateLabel(dateKey) + " " + timeRange + " · " + place + " 확정");
+  sendScheduleConfirmPush(dateKey, rec.schedule);
+}
+
+function clearAttendSchedule() {
+  if (!isAdmin()) return;
+  const rec = loadRecord(currentRecDate);
+  if (!rec || !rec.schedule) return;
+  if (rec.locked) { showToast("🔒 확정(잠금)된 날짜는 일정을 수정할 수 없어요"); return; }
+  delete rec.schedule;
+  saveRecord(currentRecDate, rec);
+  _schedSelectsDate = "";
+  renderAll();
+  if (isSaturdayISO(currentRecDate)) {
+    showToast("일정 해제 — 토요일 고정 일정(" + SCHEDULE_SATURDAY_DEFAULT.timeRange + " · " + SCHEDULE_SATURDAY_DEFAULT.place + ")으로 표시돼요");
+  } else {
+    showToast(formatScheduleDateLabel(currentRecDate) + " 일정 표시가 해제됐어요");
+  }
+}
+
+/* ---- 텍스트 파싱: "12/27(일) 09:00~12:00 스포A" … 한 줄에 날짜 하나 ---- */
+function _schedMakeDateKey(y, mo, d) {
+  if (!(y >= 2000 && y <= 2100) || !(mo >= 1 && mo <= 12) || !(d >= 1 && d <= 31)) return "";
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return "";
+  return y + "-" + String(mo).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+}
+
+function parseScheduleDateFromLine(line, baseISO) {
+  const base = /^\d{4}-\d{2}-\d{2}$/.test(String(baseISO || "")) ? baseISO : getKstTodayISO();
+  const by = Number(base.slice(0, 4));
+  const bm = Number(base.slice(5, 7));
+  const WP = "(?:\\s*\\(\\s*[일월화수목금토](?:요일)?\\s*\\))?";
+  let m;
+  m = /(\d{4})\s*[-./]\s*(\d{1,2})\s*[-./]\s*(\d{1,2})/.exec(line);
+  if (m) {
+    const key = _schedMakeDateKey(+m[1], +m[2], +m[3]);
+    if (key) return { dateKey: key, index: m.index, length: m[0].length };
+  }
+  m = new RegExp("(\\d{4})\\s*년\\s*(\\d{1,2})\\s*월\\s*(\\d{1,2})\\s*일" + WP).exec(line);
+  if (m) {
+    const key = _schedMakeDateKey(+m[1], +m[2], +m[3]);
+    if (key) return { dateKey: key, index: m.index, length: m[0].length };
+  }
+  m = new RegExp("(\\d{1,2})\\s*월\\s*(\\d{1,2})\\s*일" + WP).exec(line);
+  if (m) {
+    let y = by;
+    const mo = +m[1];
+    if (bm >= 11 && mo <= 2) y = by + 1;
+    const key = _schedMakeDateKey(y, mo, +m[2]);
+    if (key) return { dateKey: key, index: m.index, length: m[0].length };
+  }
+  m = new RegExp("(\\d{1,2})\\s*/\\s*(\\d{1,2})" + WP).exec(line);
+  if (m) {
+    let y = by;
+    const mo = +m[1];
+    if (bm >= 11 && mo <= 2) y = by + 1;
+    const key = _schedMakeDateKey(y, mo, +m[2]);
+    if (key) return { dateKey: key, index: m.index, length: m[0].length };
+  }
+  return null;
+}
+
+function _schedApplyMeridiem(hour, meridiem, inherited) {
+  const p = String(meridiem || "").toLowerCase();
+  if (p === "오전" || p === "am") {
+    if (hour === 12) return inherited ? 12 : 0;
+    return hour;
+  }
+  if (p === "오후" || p === "pm") return hour < 12 ? hour + 12 : hour;
+  return hour;
+}
+
+function parseScheduleTimeFromText(text) {
+  const raw = String(text || "");
+  // "9:00am" → "am 9:00" 처럼 붙은 오전/오후 표기도 앞으로 옮겨 준다
+  const s = raw.replace(/(\d{1,2}(?::\d{2})?)\s*(am|pm)(?![a-z])/gi, (_, t, ap) => ap + " " + t);
+  const MER = "(?:오전|오후|am|pm)";
+  const CLOCK = "(?:\\d{1,2}\\s*:\\s*\\d{2}|\\d{1,2}\\s*시(?:\\s*\\d{1,2}\\s*분)?)";
+  const SEP = "[~\\-–—∼〜]";
+  const parseClock = (str) => {
+    const t = String(str || "").trim();
+    let mm = /^(\d{1,2})\s*:\s*(\d{2})$/.exec(t);
+    if (mm) return { h: +mm[1], m: +mm[2], hasColon: true };
+    mm = /^(\d{1,2})\s*시(?:\s*(\d{1,2})\s*분)?$/.exec(t);
+    if (mm) return { h: +mm[1], m: +(mm[2] || 0), hasColon: false };
+    return null;
+  };
+  const build = (h1, mi1, h2, mi2, hasColon2) => {
+    if (h1 > 23 || h2 > 23 || mi1 > 59 || mi2 > 59) return null;
+    const startMin = h1 * 60 + mi1;
+    let endMin = h2 * 60 + mi2;
+    if (endMin <= startMin && !hasColon2) endMin += 12 * 60;
+    if (endMin <= startMin) endMin += 24 * 60;
+    const durMin = endMin - startMin;
+    if (!(durMin > 0)) return null;
+    return {
+      startTime: formatScheduleClock(startMin),
+      duration: Math.round((durMin / 60) * 100) / 100,
+      timeRange: formatScheduleClock(startMin) + "~" + formatScheduleClock(endMin)
+    };
+  };
+
+  // A) 09:00~12:00 · 9시~12시 · 오전 7시~9시 · 오후 7시~오후 9시
+  let m = new RegExp("(" + MER + ")?\\s*(" + CLOCK + ")\\s*" + SEP + "\\s*(" + MER + ")?\\s*(" + CLOCK + ")", "i").exec(s);
+  if (m) {
+    const c1 = parseClock(m[2]);
+    const c2 = parseClock(m[4]);
+    if (c1 && c2) {
+      const mer1 = m[1] || "";
+      const mer2 = m[3] || "";
+      const h1 = _schedApplyMeridiem(c1.h, mer1, false);
+      const h2 = mer2 ? _schedApplyMeridiem(c2.h, mer2, false) : (mer1 ? _schedApplyMeridiem(c2.h, mer1, true) : c2.h);
+      const r = build(h1, c1.m, h2, c2.m, c2.hasColon);
+      if (r) return r;
+    }
+  }
+  // B) 7~9시 · 07~09시 · 오전 7~9시 · 오후 7~9시 · 9시 30분~12시
+  m = new RegExp("(" + MER + ")?\\s*(\\d{1,2})\\s*(?:시)?\\s*(?:(\\d{1,2})\\s*분)?\\s*" + SEP + "\\s*(" + MER + ")?\\s*(\\d{1,2})\\s*시(?:\\s*(\\d{1,2})\\s*분)?", "i").exec(s);
+  if (m) {
+    const mer1 = m[1] || "";
+    const mer2 = m[4] || "";
+    const h1 = _schedApplyMeridiem(+m[2], mer1, false);
+    const h2 = mer2 ? _schedApplyMeridiem(+m[5], mer2, false) : (mer1 ? _schedApplyMeridiem(+m[5], mer1, true) : +m[5]);
+    const r = build(h1, +(m[3] || 0), h2, +(m[6] || 0), false);
+    if (r) return r;
+  }
+  // C) 07:00 2시간 · 오전 9시 3시간 · 7시 2h
+  m = new RegExp("(" + MER + ")?\\s*(" + CLOCK + ")\\s*(?:부터\\s*)?(\\d+(?:\\.\\d+)?)\\s*(?:시간|hours?|hrs?|h)(?![a-z])", "i").exec(s);
+  if (m) {
+    const c1 = parseClock(m[2]);
+    const dur = Number(m[3]);
+    if (c1 && c1.h <= 23 && c1.m <= 59 && dur > 0 && dur <= 24) {
+      const h1 = _schedApplyMeridiem(c1.h, m[1] || "", false);
+      const startMin = h1 * 60 + c1.m;
+      const durMin = Math.round(dur * 60);
+      return {
+        startTime: formatScheduleClock(startMin),
+        duration: Math.round(dur * 100) / 100,
+        timeRange: formatScheduleClock(startMin) + "~" + formatScheduleClock(startMin + durMin)
+      };
+    }
+  }
+  return null;
+}
+
+function parseSchedulePlaceFromText(text) {
+  const t = String(text || "").toLowerCase().replace(/\s+/g, "");
+  if (!t) return "";
+  if (/스포a|스포츠센터a|a코트|에이코트|acourt/.test(t)) return "스포A";
+  if (/스포b|스포츠센터b|b코트|비코트|bcourt/.test(t)) return "스포B";
+  if (/월드컵/.test(t)) return "월드컵스포츠";
+  if (/죽미/.test(t)) return "죽미체육공원";
+  if (/매탄/.test(t)) return "매탄공원";
+  if (/기타|별도공지|별도/.test(t)) return "기타(별도공지)";
+  return "";
+}
+
+function parseScheduleLine(rawLine, baseISO) {
+  const line = String(rawLine || "").replace(/\uFEFF/g, "").trim();
+  if (!line) return null;
+  const out = { line: line, ok: false, dateKey: "", startTime: "", duration: null, timeRange: "", place: "", error: "" };
+  const d = parseScheduleDateFromLine(line, baseISO);
+  if (!d) { out.error = "날짜 인식 실패"; return out; }
+  out.dateKey = d.dateKey;
+  let rest = line.slice(0, d.index) + " " + line.slice(d.index + d.length);
+  rest = rest.replace(/\(\s*[일월화수목금토](?:요일)?\s*\)/g, " ");
+  const tm = parseScheduleTimeFromText(rest);
+  if (!tm) { out.error = "시간 인식 실패"; return out; }
+  out.startTime = tm.startTime;
+  out.duration = tm.duration;
+  out.timeRange = tm.timeRange;
+  const place = parseSchedulePlaceFromText(line);
+  if (!place) { out.error = "장소 인식 실패"; return out; }
+  out.place = place;
+  out.ok = true;
+  return out;
+}
+
+function parseScheduleText(text, baseISO) {
+  const base = baseISO || currentRecDate || getKstTodayISO();
+  const out = [];
+  String(text || "").split(/\r?\n/).forEach(l => {
+    const r = parseScheduleLine(l, base);
+    if (r) out.push(r);
+  });
+  return out;
+}
+
+async function applyAttendScheduleText() {
+  if (!isAdmin()) { showToast("운영진만 반영할 수 있어요"); return; }
+  if (_applyingScheduleText) return;
+  const ta = document.getElementById("attendScheduleText");
+  const msgEl = document.getElementById("attendScheduleTextMsg");
+  const notifyChk = document.getElementById("attendScheduleNotify");
+  const entries = parseScheduleText(ta ? ta.value : "", currentRecDate);
+  if (!entries.length) {
+    if (msgEl) msgEl.textContent = "붙여넣은 내용이 없어요. 한 줄에 한 날짜씩 입력해 주세요.";
+    return;
+  }
+  const applied = [];
+  const failed = [];
+  const locked = [];
+  entries.forEach(e => {
+    if (!e.ok) { failed.push(e); return; }
+    const existing = loadRecord(e.dateKey);
+    if (existing && existing.locked) { locked.push(e); return; }
+    applied.push(e);
+  });
+  _applyingScheduleText = true;
+  try {
+    const stampBy = currentUser && currentUser.name ? currentUser.name : "운영진";
+    applied.forEach(e => {
+      const rec = getRecord(e.dateKey);
+      rec.schedule = {
+        startTime: e.startTime,
+        duration: e.duration,
+        timeRange: e.timeRange,
+        place: e.place,
+        confirmed: true,
+        confirmedAt: new Date().toISOString(),
+        confirmedBy: stampBy
+      };
+      saveRecord(e.dateKey, rec);
+    });
+    if (applied.some(e => e.dateKey === currentRecDate)) _schedSelectsDate = "";
+    if (applied.length) renderAll();
+
+    let pushLine = "";
+    if (notifyChk && notifyChk.checked && applied.length) {
+      let okCnt = 0, sentSum = 0, totalSum = 0;
+      for (const e of applied) {
+        const rec = loadRecord(e.dateKey);
+        const r = await sendScheduleConfirmPush(e.dateKey, rec.schedule, true);
+        if (r && r.ok) { okCnt++; sentSum += r.sent; totalSum += r.total; }
+      }
+      pushLine = okCnt === applied.length
+        ? "📣 확정 알림 발송: " + okCnt + "건 (기기 " + sentSum + "/" + totalSum + "대)"
+        : "📣 확정 알림: " + okCnt + "/" + applied.length + "건 성공";
+    }
+
+    const baseYear = String(currentRecDate || "").slice(0, 4);
+    const lines = [];
+    lines.push(applied.length ? "✅ " + applied.length + "건 반영 완료" : "⚠️ 반영된 일정이 없어요");
+    applied.forEach(e => {
+      const lbl = e.dateKey.slice(0, 4) === baseYear ? formatScheduleDateLabel(e.dateKey) : formatScheduleDateLabel(e.dateKey, true);
+      lines.push(" · " + lbl + " " + e.timeRange + " · " + e.place);
+    });
+    failed.forEach(e => lines.push("⚠️ 인식 실패: \"" + e.line + "\" — " + e.error));
+    locked.forEach(e => lines.push("🔒 잠금 날짜 건너뜀: \"" + e.line + "\" (" + formatScheduleDateLabel(e.dateKey, true) + ")"));
+    if (pushLine) lines.push(pushLine);
+    if (msgEl) msgEl.textContent = lines.join("\n");
+    showToast(applied.length ? "✅ 일정 " + applied.length + "건 반영 완료" + (pushLine ? " · 알림 발송" : "") : "반영된 일정이 없어요 — 형식을 확인해 주세요");
+  } finally {
+    _applyingScheduleText = false;
+  }
+}
+
+(function bindAttendScheduleEvents() {
+  buildAttendStartTimeOptions();
+  const startSel = document.getElementById("attendStartTime");
+  const durSel = document.getElementById("attendDuration");
+  if (startSel) startSel.addEventListener("change", updateAttendTimePreview);
+  if (durSel) durSel.addEventListener("change", updateAttendTimePreview);
+  const bConfirm = document.getElementById("btnConfirmSchedule");
+  if (bConfirm) bConfirm.addEventListener("click", confirmAttendSchedule);
+  const bClear = document.getElementById("btnClearSchedule");
+  if (bClear) bClear.addEventListener("click", clearAttendSchedule);
+  const bParse = document.getElementById("btnParseScheduleText");
+  if (bParse) bParse.addEventListener("click", applyAttendScheduleText);
+})();
 
 function renderAttend() {
   updateVoteCountdown();
@@ -5461,6 +5989,7 @@ function applyRoleUI() {
     "#btnAskReset", "#btnRestoreFull", "#adminPushCard", "#btnAdminPush", "#pushSubsCard", "#btnSaveTodayAttend", ".guest-box",
     "#btnGenerate", "#btnToggleTeamLock", "#teamCountToggle", "#swapHint", "#btnTextTeam",
     "#btnSaveRecord", "#btnAskResetRec", "#btnRestoreRec", "#btnToggleLockRec", "#roundToggle",
+    "#adminScheduleBox",
     '[data-tab="members"]'
   ];
   adminSelectors.forEach(sel => {
@@ -5643,6 +6172,7 @@ async function performLogin(id, pin) {
       records: res.records || {}
     };
     localStorage.setItem("ytb_session", JSON.stringify({ id: isGuestView ? "guest_view" : id, pin: isGuestView ? "" : pin }));
+    _schedSelectsDate = "";
     document.getElementById("loginOverlay").style.display = "none";
     document.getElementById("appShell").style.display = "block";
     renderAll();
@@ -5689,6 +6219,7 @@ document.getElementById("btnLogout").addEventListener("click", () => {
   // 다음 로그인은 자동 전환 기준일부터 다시 시작
   recDateAutoFollow = true;
   recDatePinnedAt = "";
+  _schedSelectsDate = "";
   currentRecDate = getActiveGameDateISO();
   if (typeof boardReset === "function") boardReset();
   document.getElementById("appShell").style.display = "none";
