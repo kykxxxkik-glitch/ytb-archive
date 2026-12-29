@@ -836,73 +836,6 @@
   @media (display-mode: standalone) {
     .pwa-install-btn { display: none !important; }
   }
-  /* 📇 비상연락망 / 조직도 버튼·모달 (v84) — 앱 설치 버튼 옆 같은 톤의 반투명 버튼 */
-  .header-left-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; }
-  .contacts-btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 3px;
-    background: rgba(255,255,255,0.18);
-    border: 1px solid rgba(255,255,255,0.42);
-    border-radius: 999px;
-    color: #ffffff;
-    font-family: inherit;
-    font-size: 11px; font-weight: 700; line-height: 1.25;
-    padding: 3px 9px;
-    cursor: pointer; white-space: nowrap;
-    letter-spacing: -0.1px;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.14);
-    flex-shrink: 0;
-  }
-  .contacts-btn:hover { background: rgba(255,255,255,0.28); }
-  .contacts-btn:active { transform: translateY(1px); }
-  .contacts-btn[hidden] { display: none; }
-  .contacts-card {
-    width: 100%; max-width: 440px; max-height: 90vh;
-    display: flex; flex-direction: column;
-    background: var(--surface); color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 20px;
-    padding: 20px 18px 16px;
-    box-shadow: 0 18px 44px rgba(15, 23, 42, 0.28);
-  }
-  .contacts-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-  .contacts-title { font-family: 'Do Hyeon', 'Pretendard', sans-serif; font-size: 19px; margin: 0; }
-  .contacts-close {
-    flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%;
-    border: none; background: var(--surface-2); color: var(--text-muted);
-    font-size: 14px; line-height: 1; cursor: pointer;
-  }
-  .contacts-meta { font-size: 11.5px; color: var(--text-muted); margin: 0 0 10px; line-height: 1.45; }
-  .contacts-view {
-    white-space: pre-wrap; word-break: break-word;
-    max-height: 55vh; overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
-    padding: 12px 13px; font-size: 13.5px; line-height: 1.65;
-  }
-  .contacts-view.empty { color: var(--text-muted); text-align: center; padding: 26px 12px; }
-  .contacts-loading { color: var(--text-muted); text-align: center; padding: 26px 12px; font-size: 13px; }
-  .contacts-error {
-    color: var(--danger); font-size: 13px; line-height: 1.6;
-    background: var(--surface-2); border: 1px dashed var(--border); border-radius: 12px; padding: 14px 13px;
-  }
-  .contacts-guide { font-size: 12px; color: var(--text-muted); margin: 0 0 6px; line-height: 1.45; }
-  .contacts-edit-area {
-    width: 100%; min-height: 240px; resize: vertical;
-    background: var(--surface-2); color: var(--text);
-    border: 1px solid var(--border); border-radius: 12px;
-    padding: 11px 12px; font-family: inherit; font-size: 13.5px; line-height: 1.6;
-    outline: none;
-  }
-  .contacts-edit-area:focus { border-color: var(--accent); }
-  .contacts-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-  .contacts-actions:empty { display: none; }
-  .contacts-actions .btn { flex: 1; min-width: 100px; }
-  @media (max-width: 400px) {
-    .header-left-actions { gap: 4px; }
-    .contacts-btn, .pwa-install-btn { font-size: 10px; padding: 3px 7px; }
-    .contacts-card { padding: 16px 14px 14px; }
-    .contacts-title { font-size: 17px; }
-  }
   .install-modal {
     position: fixed; inset: 0; z-index: 9998;
     background: rgba(0,0,0,0.5);
@@ -1093,7 +1026,7 @@
     <div style="text-align:center;margin-bottom:14px;">
       <img src="ytb-logo.jpg?v=78" alt="YTB 로고" style="width:84px;height:84px;border-radius:18px;object-fit:cover;box-shadow:0 6px 18px rgba(0,0,0,0.25);border:2px solid rgba(255,255,255,0.2);display:inline-block;">
     </div>
-    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v84</span></h2>
+    <h2 class="login-logo" style="text-align:center;">YTB 🏀 아카이브 <span style="font-size:11px;font-weight:700;color:#64748b;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:999px;padding:2px 7px;vertical-align:middle;font-family:'JetBrains Mono',monospace;">v83</span></h2>
     <div class="login-sub" style="text-align:center;">YOUNGTONG BROS 농구 동호회</div>
     <div class="login-field">
       <label for="loginMemberSelect">이름 선택</label>
@@ -1140,19 +1073,6 @@
   </div>
 </div>
 
-<!-- 📇 비상연락망 / 조직도 모달 (v84) — PIN 인증 RPC 전용, 게스트는 버튼 숨김 + 호출 차단 -->
-<div class="install-modal" id="contactsModal" role="dialog" aria-modal="true" aria-labelledby="contactsModalTitle">
-  <div class="contacts-card" id="contactsCard">
-    <div class="contacts-head">
-      <h3 class="contacts-title" id="contactsModalTitle">📇 비상연락망 / 조직도</h3>
-      <button class="contacts-close" id="contactsModalClose" type="button" aria-label="닫기">✕</button>
-    </div>
-    <div class="contacts-meta" id="contactsMeta"></div>
-    <div id="contactsBody"></div>
-    <div class="contacts-actions" id="contactsActions"></div>
-  </div>
-</div>
-
 <div class="app-shell" id="appShell" style="display:none;">
   <header class="court-header">
     <svg class="court-svg" viewBox="0 0 180 130" fill="none">
@@ -1168,14 +1088,11 @@
             <img src="ytb-logo.jpg?v=78" alt="YTB 로고" style="width:42px;height:42px;border-radius:10px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1.5px solid rgba(255,255,255,0.25);flex-shrink:0;">
           </a>
           <div style="min-width:0;">
-            <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v84</span></h1>
+            <h1 class="brand-title">YTB 🏀 ARCHIVE <span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.92);background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.28);border-radius:999px;padding:2px 6px;font-family:'JetBrains Mono',monospace;flex-shrink:0;">v83</span></h1>
             <div class="brand-sub" style="font-size:11px;">YOUNGTONG BROS 농구 동호회</div>
           </div>
         </div>
-        <div class="header-left-actions">
-          <button class="pwa-install-btn" id="btnPwaInstall" type="button" title="홈 화면에 앱으로 설치" aria-haspopup="dialog">📲 앱 설치</button>
-          <button class="contacts-btn" id="btnOpenContacts" type="button" title="비상연락망 / 조직도" aria-haspopup="dialog">📇 비상연락망</button>
-        </div>
+        <button class="pwa-install-btn" id="btnPwaInstall" type="button" title="홈 화면에 앱으로 설치" aria-haspopup="dialog">📲 앱 설치</button>
       </div>
       <div class="count-pill" id="hdrWeekendPill" title="이번 주 경기일(토·일·공휴일) 참석자 수">
         <div class="wk-title" id="hdrWeekNum">W-</div>
@@ -1974,9 +1891,6 @@ function isAdmin() {
   return !!(currentUser && currentUser.role === "admin");
 }
 function isViewer() {
-  return !!(currentUser && currentUser.role === "viewer");
-}
-function isGuest() {
   return !!(currentUser && currentUser.role === "viewer");
 }
 
@@ -6069,9 +5983,6 @@ function applyRoleUI() {
   const roleBadge = document.getElementById("hdrUserRole");
   roleBadge.textContent = admin ? "👑 운영진" : (viewer ? "👀 보기 전용" : "🏀 일반 회원");
   roleBadge.className = "role-badge " + (admin ? "role-admin" : "role-member");
-  /* v84: 비상연락망 버튼은 게스트(보기 전용)에게 숨긴다 */
-  const contactsBtn = document.getElementById("btnOpenContacts");
-  if (contactsBtn) contactsBtn.style.display = isGuest() ? "none" : "";
 
   // Hide/show admin-only controls
   const adminSelectors = [
@@ -7365,189 +7276,6 @@ function boardLightbox(url, open) {
   var okBtn = document.getElementById("installModalOk");
   if (closeBtn) closeBtn.addEventListener("click", closeModal);
   if (okBtn) okBtn.addEventListener("click", closeModal);
-  modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && modal.classList.contains("open")) closeModal();
-  });
-})();
-</script>
-<script>
-/* 📇 비상연락망 / 조직도 (v84) — Supabase ytb_contacts + PIN 인증 RPC 전용 */
-(function initContacts() {
-  var modal = document.getElementById("contactsModal");
-  var metaEl = document.getElementById("contactsMeta");
-  var bodyEl = document.getElementById("contactsBody");
-  var actionsEl = document.getElementById("contactsActions");
-  var btn = document.getElementById("btnOpenContacts");
-  if (!modal || !metaEl || !bodyEl || !actionsEl || !btn) return;
-
-  var state = { content: "", updatedAt: null, updatedBy: null, updatedByName: null };
-
-  function escHtml(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
-    });
-  }
-  function fmtKst(iso) {
-    if (!iso) return "";
-    var d = new Date(iso);
-    if (isNaN(d.getTime())) return "";
-    var p = function (n) { return String(n).padStart(2, "0"); };
-    try {
-      var parts = {};
-      new Intl.DateTimeFormat("en-US", {
-        timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
-        hour: "2-digit", minute: "2-digit", hourCycle: "h23"
-      }).formatToParts(d).forEach(function (x) { parts[x.type] = x.value; });
-      return parts.year + "." + parts.month + "." + parts.day + " " + parts.hour + ":" + parts.minute + " (KST)";
-    } catch (e) {
-      return d.toLocaleString();
-    }
-  }
-  function isRpcMissingError(err) {
-    var msg = String((err && err.message) || err || "");
-    return /404|does not exist|Could not find the function|PGRST202|schema cache/i.test(msg);
-  }
-  function canUseContacts() {
-    return !isGuest() && !!currentUser && !!currentUser.pin;
-  }
-
-  function closeModal() {
-    modal.classList.remove("open");
-  }
-
-  function renderMeta() {
-    if (state.updatedAt || state.updatedByName || state.updatedBy) {
-      var who = state.updatedByName || state.updatedBy || "";
-      metaEl.textContent = "최근 수정: " + fmtKst(state.updatedAt) + (who ? " · " + who : "");
-    } else {
-      metaEl.textContent = "아직 등록된 비상연락망이 없어요.";
-    }
-  }
-
-  function renderView() {
-    renderMeta();
-    if (state.content && state.content.length > 0) {
-      bodyEl.innerHTML = '<div class="contacts-view" id="contactsView"></div>';
-      document.getElementById("contactsView").textContent = state.content;
-    } else {
-      bodyEl.innerHTML = '<div class="contacts-view empty">아직 등록된 비상연락망이 없어요.' +
-        (isAdmin() ? '<br>✏️ 수정 버튼을 눌러 등록해 주세요.' : '') + '</div>';
-    }
-    var html = '<button class="btn" id="btnContactsCopy" type="button">📋 카톡 복사</button>';
-    if (isAdmin()) html += '<button class="btn btn-primary" id="btnContactsEdit" type="button">✏️ 수정</button>';
-    actionsEl.innerHTML = html;
-    var copyBtn = document.getElementById("btnContactsCopy");
-    if (copyBtn) copyBtn.addEventListener("click", function () {
-      if (!state.content) { showToast("복사할 비상연락망이 없어요"); return; }
-      copyText(state.content, "비상연락망을 복사했어요!");
-    });
-    var editBtn = document.getElementById("btnContactsEdit");
-    if (editBtn) editBtn.addEventListener("click", enterEdit);
-  }
-
-  function enterEdit() {
-    if (!isAdmin()) { showToast("운영진만 수정할 수 있어요."); return; }
-    renderMeta();
-    bodyEl.innerHTML =
-      '<div class="contacts-guide">카톡 텍스트를 그대로 붙여넣거나 직접 수정한 뒤 저장하세요.</div>' +
-      '<textarea id="contactsEditArea" class="contacts-edit-area" rows="14" placeholder="비상연락망 / 조직도 내용을 붙여넣어 주세요"></textarea>';
-    var ta = document.getElementById("contactsEditArea");
-    if (ta) ta.value = state.content || "";
-    actionsEl.innerHTML =
-      '<button class="btn" id="btnContactsCancel" type="button">취소</button>' +
-      '<button class="btn btn-primary" id="btnContactsSave" type="button">💾 저장</button>';
-    document.getElementById("btnContactsCancel").addEventListener("click", function () { renderView(); });
-    document.getElementById("btnContactsSave").addEventListener("click", saveContacts);
-  }
-
-  async function saveContacts() {
-    if (!isAdmin() || !canUseContacts()) { showToast("운영진만 수정할 수 있어요."); return; }
-    var ta = document.getElementById("contactsEditArea");
-    var content = ta ? ta.value : "";
-    var saveBtn = document.getElementById("btnContactsSave");
-    if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "저장 중..."; }
-    try {
-      var res = await sbRpc("ytb_save_contacts", {
-        p_admin_id: currentUser.id,
-        p_admin_pin: currentUser.pin,
-        p_content: content
-      });
-      if (!res || !res.ok) {
-        showToast((res && res.error) || "저장에 실패했어요");
-        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "💾 저장"; }
-        return;
-      }
-      state.content = res.content != null ? res.content : content;
-      state.updatedAt = res.updatedAt || new Date().toISOString();
-      state.updatedBy = res.updatedBy || currentUser.id;
-      state.updatedByName = res.updatedByName || currentUser.name || "";
-      showToast("비상연락망을 저장했어요!");
-      renderView();
-    } catch (e) {
-      if (isRpcMissingError(e)) {
-        showRpcMissing();
-      } else {
-        showToast("저장에 실패했어요: " + ((e && e.message) || e));
-        if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "💾 저장"; }
-      }
-    }
-  }
-
-  function showLoading() {
-    metaEl.textContent = "";
-    bodyEl.innerHTML = '<div class="contacts-loading">불러오는 중...</div>';
-    actionsEl.innerHTML = "";
-  }
-  function showRpcMissing() {
-    metaEl.textContent = "";
-    bodyEl.innerHTML = '<div class="contacts-error">아직 DB 설정(v84-contacts.sql)이 적용되지 않았어요. 운영진이 Supabase SQL Editor에서 실행한 뒤 다시 열어 주세요.</div>';
-    actionsEl.innerHTML = "";
-  }
-  function showLoadError(msg) {
-    metaEl.textContent = "";
-    bodyEl.innerHTML = '<div class="contacts-error">' + escHtml(msg) + '</div>';
-    actionsEl.innerHTML = '<button class="btn" id="btnContactsRetry" type="button">다시 시도</button>';
-    var retry = document.getElementById("btnContactsRetry");
-    if (retry) retry.addEventListener("click", loadContacts);
-  }
-
-  async function loadContacts() {
-    if (!canUseContacts()) {
-      showToast("로그인한 멤버와 운영진만 볼 수 있어요");
-      return;
-    }
-    showLoading();
-    try {
-      var res = await sbRpc("ytb_get_contacts", { p_id: currentUser.id, p_pin: currentUser.pin });
-      if (!res || !res.ok) {
-        showLoadError((res && res.error) || "불러오지 못했어요");
-        return;
-      }
-      state.content = res.content || "";
-      state.updatedAt = res.updatedAt || null;
-      state.updatedBy = res.updatedBy || null;
-      state.updatedByName = res.updatedByName || null;
-      renderView();
-    } catch (e) {
-      if (isRpcMissingError(e)) { showRpcMissing(); return; }
-      showLoadError("불러오지 못했어요: " + ((e && e.message) || e));
-    }
-  }
-
-  function openContactsModal() {
-    if (!canUseContacts()) {
-      showToast("로그인한 멤버와 운영진만 볼 수 있어요");
-      return;
-    }
-    state.content = ""; state.updatedAt = null; state.updatedBy = null; state.updatedByName = null;
-    modal.classList.add("open");
-    loadContacts();
-  }
-  window.openContactsModal = openContactsModal;
-
-  btn.addEventListener("click", openContactsModal);
-  document.getElementById("contactsModalClose").addEventListener("click", closeModal);
   modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && modal.classList.contains("open")) closeModal();
