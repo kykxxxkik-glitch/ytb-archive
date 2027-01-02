@@ -18,6 +18,6 @@
 - `index.html` — 앱 본체 (단일 파일)
 - `manifest.json` — PWA 매니페스트
 - `sw.js` — 오프라인 캐시용 서비스워커
-- `ytb-logo.jpg` — 홈 화면 좌상단·로그인창 로고 (1024×1024, 다크 배경 `#1a1a1a` 위에 `YTB` 농구공 엠블럼 + `YOUNGTONG BROS`, 원본 비율 유지)
-- `icon-192.png`, `icon-512.png` — 앱 아이콘 (같은 로고에서 리샘플링, 로고 가로폭 84%)
-- `icon-192-maskable.png`, `icon-512-maskable.png` — 마스킹용(원형·둥근사각) 안전 여백 아이콘 (로고 가로폭 70%)
+- `ytb-logo.jpg` — 홈 화면 좌상단·로그인창 로고 (1024×1024, 밝은 오렌지 농구공 풀블리드 + 흰색 손글씨 `Young Tong Bros`, v86)
+- `icon-192.png`, `icon-512.png` — 앱 아이콘 (같은 로고에서 리샘플링, 풀블리드 정사각형)
+- `icon-192-maskable.png`, `icon-512-maskable.png` — 마스킹용(원형·둥근사각) 안전 영역 아이콘 (`Young Tong Bros` 글씨가 중앙 80% 원 안에 들어오는 풀블리드, v86)
